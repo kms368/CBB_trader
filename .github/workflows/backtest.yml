@@ -1,0 +1,68 @@
+name: Backtest
+
+# Replays the trading rules over past games and writes a report. Read-only on
+# Kalshi and The Odds API: it places no orders. Start it by hand: Actions,
+# Backtest, Run workflow. The report shows on the run's Summary page, and the
+# data and report are kept on the backtest-data branch.
+#
+# Kalshi's price history is free. The first run downloads the whole season
+# and takes over an hour; later runs only add new games.
+#
+# Sportsbook history costs Odds API credits: 20 per snapshot of the slate.
+# Nothing is spent unless a number is typed into "Odds API credits to spend".
+on:
+  workflow_dispatch:
+    inputs:
+      book_credits:
+        description: "Odds API credits to spend on past sportsbook lines (0 spends nothing)"
+        default: "0"
+      hours:
+        description: "Eastern clock hours to sample each day"
+        default: "11,13,15,17,19,21"
+
+permissions:
+  contents: write
+
+concurrency: backtest
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/backtest-data >/dev/null; then
+            git fetch --depth 1 origin backtest-data
+            git worktree add -B backtest-data backtest-data FETCH_HEAD
+          else
+            git worktree add --orphan -b backtest-data backtest-data
+          fi
+      - name: Kalshi price history
+        run: python3 -m cbbtrader.backtest.kalshi_history --out backtest-data/data
+      - name: Sportsbook history
+        if: ${{ inputs.book_credits != '0' && inputs.book_credits != '' }}
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          CREDITS: ${{ inputs.book_credits }}
+          HOURS: ${{ inputs.hours }}
+        run: python3 -m cbbtrader.backtest.oddsapi_history --out backtest-data/data --max-credits "$CREDITS" --hours "$HOURS"
+      - name: Replay
+        run: |
+          python3 -m cbbtrader.backtest.replay --data backtest-data/data > /dev/null
+          cat backtest-data/data/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the data and report
+        if: always()
+        working-directory: backtest-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          # One commit only, so the branch does not grow with every run.
+          git update-ref refs/heads/backtest-data "$(git commit-tree "$(git write-tree)" -m "Backtest data $(date -u +%Y-%m-%dT%H:%MZ)")"
+          git push --force origin backtest-data
