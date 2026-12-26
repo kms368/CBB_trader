@@ -7,7 +7,9 @@ name: Daily feed
 # Actions.
 on:
   schedule:
-    - cron: "*/15 * * * *"   # every 15 minutes; GitHub can start a run a few minutes late
+    # Every 15 minutes, off the quarter hours. GitHub delays and drops scheduled
+    # runs under load, worst at the top of the hour, so avoid :00, :15, :30, :45.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
