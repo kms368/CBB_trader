@@ -43,14 +43,17 @@ Nothing to install and no Terminal. It needs Pages turned on once: in the
 repository on GitHub, Settings, Pages, Source: **GitHub Actions**. The page
 is public, like this repository. It holds prices only, never a key.
 
-- **Slate.** One row per game Kalshi has spread or total markets for: the
-  market line, the ratings model's number, the fair number, the center of
-  Kalshi's own prices, how many strikes pass the rules, and the best of them.
-- **Game.** Click a row for every strike: bid, ask, fair price, and the edge
-  after the taker fee for buying Yes and buying No. Strikes that pass the
-  rules are bold green. Hover a fair price for its range across sportsbooks.
-  Winner, team-total and first-half markets are listed when Kalshi has them;
-  only spreads and unders are ever flagged.
+- **Plays right now.** At the top: the best bet on every side that passes
+  the rules, with what it costs on Kalshi, the edge after the taker fee, and
+  **Buy up to**, the highest price that still meets the rule. If Kalshi's
+  live price is at or below that, the play is still on.
+- **Slate.** One row per game: the market line, the ratings model's number,
+  the fair number, the center of Kalshi's own prices, and the count of plays.
+  Spreads are written the usual way, favorite -7.5 and underdog +7.5.
+- **Game.** Click a game for its ladders, one line per bet: price, buy-up-to
+  price and edge. Plays are green. The "full detail" box adds fair price,
+  size, volume, resting-order edges, overs and Kalshi's other markets
+  (winner, team totals, first half), none of which is ever flagged.
 - **Model weight.** Two sliders set how far the fair number moves from the
   market line toward the ratings model (read from the public
   trashduty/cbb output file, never written to). At 0 the fair number is the
