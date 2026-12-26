@@ -70,6 +70,7 @@ td.gl, th.gl { border-left: 1px solid var(--line); }
 #plays tbody tr:hover { background: var(--sel); }
 .pill { padding: 1px 6px; border-radius: 4px; }
 .cap .count { font-size: 12px; }
+.ladders.wide { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
 tr.playrow td { background: var(--ok-bg); }
 tr.playrow td.play { background: var(--good-bg); }
 .ladders { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
@@ -406,7 +407,7 @@ function renderDetail(g) {
     el("h2", { text: g.teams[0] + " vs " + g.teams[1] }),
     el("span", { class: "muted", text: tipText(g) + (g.tip_source === "kalshi" ? " (Kalshi's listed time, which can run late)" : "") }),
     el("span", { class: "muted small", text: "Price is what the bet costs on Kalshi now. Edge is per contract after the taker fee. Green passes your rule." })));
-  const grid = el("div", { class: "ladders" });
+  const grid = el("div", { class: full ? "ladders wide" : "ladders" });
   const spreadSrc = (g.sections.find(s => s.kind === "spread") || {}).source, totalSrc = (g.sections.find(s => s.kind === "total") || {}).source;
   const noLine = "No sportsbook line yet, so there is nothing to compare Kalshi against.";
   for (const t of g.teams) if (g.lines[t].length) grid.append(ladderCard(t, spreadSrc === "kalshi" && !g.lines[t].some(b => b.canFlag) ? noLine : "", g.lines[t], full));
