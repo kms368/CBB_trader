@@ -150,8 +150,9 @@ a day of history. Snapshots already downloaded are never paid for twice.
 - `books`: the sportsbook consensus at the decision time, as the daily feed
   computes it (needs the sportsbook history).
 
-Each base is run at weights 0 to 1, at 12, 6, 3 and 1 hours before tip, and
-with two ways of getting filled: `take` pays the ask plus the taker fee;
+Each base is run at weights 0 to 1, at six entry times (as soon as Kalshi's
+quotes and the model number both exist, then 18, 12, 6, 3 and 1 hours before
+tip), and with two ways of getting filled: `take` pays the ask plus the taker fee;
 `rest` bids one cent above the best bid, pays the maker fee, and counts as
 filled only if a later trade before tip went through that price. One order
 per side per game, on the strike with the largest edge. Thresholds are the
@@ -159,9 +160,12 @@ live rules: spreads 0.01, unders 0.03, no overs.
 
 **How to read the report**
 
+0. *Is Kalshi's own price right?* How often Yes wins against its price, and
+   how close results land to Kalshi's center compared with the opening line.
 1. *The current rules at the opening sportsbook price*: the public tracker's
    flags, with profit and with line value in points against Kalshi's center
-   just before tip.
+   just before tip. The sides the model passed on are shown beside them,
+   because both groups were taken at the best sportsbook number.
 2. *Does a number known in advance beat Kalshi's price?* The slope of what
    happened next on how far the number sat from Kalshi. 1 means the number
    was right, 0 means it added nothing.

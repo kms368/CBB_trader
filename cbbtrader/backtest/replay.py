@@ -35,7 +35,8 @@ from ..matching import load_aliases
 from . import data as d
 
 SPREAD_MIN, UNDER_MIN = 0.01, 0.03          # Kevin's rules, fixed 2026-12-26
-HOURS = (12, 6, 3, 1)
+HOURS = (18, 12, 6, 3, 1)
+AT_OPEN = 99                                # stands for "as soon as Kalshi quotes and the model number both exist"
 WEIGHTS = (0.15, 0.3, 0.5, 1.0)
 SPLIT_DAY = "2026-12-07"                    # fit on games through this day, test on later ones
 
@@ -49,7 +50,8 @@ class Variation:
 
     @property
     def name(self) -> str:
-        return f"{self.base} w={self.weight:g} {self.hours}h {self.fill}"
+        when = "open" if self.hours == AT_OPEN else f"{self.hours}h"
+        return f"{self.base} w={self.weight:g} {when} {self.fill}"
 
 
 @dataclass
@@ -80,10 +82,11 @@ class Bet:
 
 def variations(with_books: bool = False) -> list[Variation]:
     out = []
-    for hours in HOURS:
+    for hours in (AT_OPEN,) + HOURS:
         for fill in ("take", "rest"):
             out += [Variation("kalshi", w, hours, fill) for w in WEIGHTS]
-            out += [Variation("opener", w, hours, fill) for w in (0.0,) + WEIGHTS]
+            # weight 1 is the model alone whatever the base, so it is run once, above
+            out += [Variation("opener", w, hours, fill) for w in (0.0,) + WEIGHTS[:-1]]
             if with_books:
                 out += [Variation("books", w, hours, fill) for w in (0.0,) + WEIGHTS]
     return out
@@ -115,7 +118,15 @@ def decision_times(g: d.ReplayGame, v: Variation) -> list[tuple]:
     "books" looks at every sportsbook snapshot from `hours` before tip until
     5 minutes before it, as the daily feed would, and takes the first signal."""
     tip_ts = d.utc_ts(g.opener.tip)
-    first = tip_ts - v.hours * 3600
+    if v.hours == AT_OPEN:
+        # the first hourly bar after the opening capture with a readable spread ladder
+        known = d.utc_ts(g.opener.captured)
+        ends = sorted({b[0] for s in g.spreads for b in s.bars if known <= b[0] <= tip_ts - 3600})
+        first = next((t for t in ends if d.center_at(g.spreads, "spread", t) is not None), None)
+        if first is None:
+            return []
+    else:
+        first = tip_ts - v.hours * 3600
     if v.base != "books":
         return [(first, None, None)]
     return [b for b in g.books if first <= b[0] <= tip_ts - 300]
@@ -282,13 +293,52 @@ def line_tests(games: list[d.ReplayGame]) -> list[dict]:
     return rows
 
 
+def kalshi_calibration(games: list[d.ReplayGame]) -> list[dict]:
+    """Is Kalshi's own mid price right on average? Every strike priced 20 to
+    80 cents, Yes win rate less the mid. Also how tightly results cluster
+    around Kalshi's center, against the opening sportsbook line."""
+    rows = []
+    for kind in ("spread", "total"):
+        for hours in HOURS + (0,):
+            pairs = defaultdict(list)
+            for g in games:
+                ts = d.utc_ts(g.opener.tip) - hours * 3600
+                for s, bid, ask in d.quotes_at(g.spreads if kind == "spread" else g.totals, ts):
+                    if bid is None or ask is None or s.result_yes is None:
+                        continue
+                    mid = (bid + ask) / 2
+                    if 0.2 <= mid <= 0.8:
+                        pairs[g.opener.day].append(((1.0 if s.result_yes else 0.0) - mid, 1.0))
+            gap, se, n = ratio(pairs)
+            miss_k, miss_o = [], []
+            for g in games:
+                o = g.opener
+                if o.home_score is None or o.away_score is None:
+                    continue
+                k = d.center_at(g.spreads if kind == "spread" else g.totals, kind,
+                                d.utc_ts(o.tip) - hours * 3600)
+                base = o.book_margin if kind == "spread" else o.book_total
+                y = o.home_score - o.away_score if kind == "spread" else o.home_score + o.away_score
+                if k is not None and base is not None:
+                    miss_k.append(abs(y - k))
+                    miss_o.append(abs(y - base))
+            rows.append({"market": kind, "hours": hours, "strikes": n, "gap": gap, "se": se,
+                         "games": len(miss_k),
+                         "miss_kalshi": sum(miss_k) / len(miss_k) if miss_k else float("nan"),
+                         "miss_opener": sum(miss_o) / len(miss_o) if miss_o else float("nan")})
+    return rows
+
+
 def opening_rules(games: list[d.ReplayGame]) -> list[dict]:
     """Kevin's two rules exactly as the public tracker flags them at the
     opening sportsbook price, scored by result and by how far Kalshi's
     closing center ended up from the line taken (points of line value)."""
     out = []
-    for label, bet_type, floor, pick in (("spreads 1%+", "Spread", 0.01, None),
-                                         ("unders 3%+", "Total", 0.03, "Under")):
+    for label, bet_type, floor, pick, ceiling in (
+            ("spreads 1%+", "Spread", 0.01, None, 9.0),
+            ("spreads the model passes on (edge below 0), for comparison", "Spread", -9.0, None, 0.0),
+            ("unders 3%+", "Total", 0.03, "Under", 9.0),
+            ("unders the model passes on (edge below 0), for comparison", "Total", -9.0, "Under", 0.0)):
         clv, res = defaultdict(list), defaultdict(list)
         for g in games:
             o = g.opener
@@ -296,7 +346,7 @@ def opening_rules(games: list[d.ReplayGame]) -> list[dict]:
             kc = d.center_at(g.spreads if bet_type == "Spread" else g.totals,
                              "spread" if bet_type == "Spread" else "total", tip)
             for bt, sel, line, odds, edge, result in o.tracker_rows:
-                if bt != bet_type or edge < floor or (pick and sel != pick):
+                if bt != bet_type or edge < floor or edge >= ceiling or (pick and sel != pick):
                     continue
                 if result in ("Win", "Loss") and odds:
                     pay = odds / 100 if odds > 0 else 100 / -odds
@@ -311,6 +361,19 @@ def opening_rules(games: list[d.ReplayGame]) -> list[dict]:
                     "with_kalshi_close": nv, "line_value_pts": v, "line_value_se": v_se,
                     "beat_close_share": beat / nv if nv else float("nan")})
     return out
+
+
+def drop_mismatched(games: list[d.ReplayGame], limit: float = 8.0) -> tuple[list[d.ReplayGame], list[str]]:
+    """A game whose opening spread sits more than `limit` points from Kalshi's
+    center an hour before tip is a wrong pairing or a bad line, not a signal."""
+    keep, odd = [], []
+    for g in games:
+        k = d.center_at(g.spreads, "spread", d.utc_ts(g.opener.tip) - 3600)
+        if k is not None and g.opener.book_margin is not None and abs(k - g.opener.book_margin) > limit:
+            odd.append(g.key)
+        else:
+            keep.append(g)
+    return keep, odd
 
 
 # --- Report ------------------------------------------------------------------
@@ -328,9 +391,21 @@ def report(games, missed, all_bets: dict[str, list[Bet]], split: str) -> str:
     L.append("")
     L.append(f"{len(games)} games matched to a model number and Kalshi price history, "
              f"{days[0]} to {days[-1]} ({len(days)} game days). "
-             f"{len(missed)} Kalshi games had no opening snapshot to pair with.")
+             f"{len(missed)} Kalshi games were left out: no opening snapshot to pair with, or an opening "
+             "line more than 8 points from Kalshi's.")
     L.append("Every ± is one standard error with a day of games as one observation. "
              "Roughly, a result needs to be 2 standard errors from zero to mean anything.")
+    L.append("")
+    L.append("## 0. Is Kalshi's own price right?")
+    L.append("")
+    L.append("Strikes priced 20 to 80 cents. Average miss is how far the final margin or total "
+             "landed from each number, in points; smaller is sharper.")
+    L.append("")
+    L.append("| Market | Hours before tip | Strikes | Yes win rate minus price, pts | Games | Avg miss, Kalshi center | Avg miss, opening line |")
+    L.append("|---|---|---|---|---|---|---|")
+    for r in kalshi_calibration(games):
+        L.append(f"| {r['market']} | {r['hours']} | {r['strikes']} | {_pm(r['gap'], r['se'])} | {r['games']} | "
+                 f"{r['miss_kalshi']:.2f} | {r['miss_opener']:.2f} |")
     L.append("")
     L.append("## 1. The current rules at the opening sportsbook price")
     L.append("")
@@ -387,7 +462,10 @@ def main(argv=None) -> int:
     kalshi, bars = d.load_kalshi(cache)
     books = d.load_book_history(cache)
     games, missed = d.build_games(openers, kalshi, bars, load_aliases(args.aliases), books)
-    print(f"{len(openers)} opening snapshots, {len(kalshi)} Kalshi games, {len(games)} matched", file=sys.stderr)
+    games, odd = drop_mismatched(games)
+    missed += odd
+    print(f"{len(openers)} opening snapshots, {len(kalshi)} Kalshi games, {len(games)} matched, "
+          f"{len(odd)} dropped for lines that disagree wildly", file=sys.stderr)
     all_bets = {}
     if not books:
         print("No sportsbook history in the data folder: the \"books\" variations are skipped.", file=sys.stderr)
