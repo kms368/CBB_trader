@@ -14,7 +14,7 @@ Python only. Nothing here places an order yet.
 | `cbbtrader/kalshi.py` | Open Kalshi spread and total ladders with bid, ask and size. Public data, no key. |
 | `cbbtrader/matching.py` | Pairs a Kalshi game with its sportsbook game by team names and time. |
 | `cbbtrader/feed.py` | One run: fetch both, price every strike, write the log, list signals. |
-| `.github/workflows/feed.yml` | Runs the feed twice a day and commits the log. |
+| `.github/workflows/feed.yml` | Runs the feed every 15 minutes and commits the log to the `feed-data` branch. |
 
 ## Running it
 
@@ -28,7 +28,8 @@ Kalshi's own prices, and lists no signals.
 
 The scheduled run reads the key from a repository secret named
 `ODDS_API_KEY` (Settings, Secrets and variables, Actions). Each run costs 2
-Odds API credits, so two runs a day use about 120 a month.
+Odds API credits, so a run every 15 minutes uses 192 a day, about 5,800 a
+month.
 
 ## How a strike gets its fair price
 
@@ -59,12 +60,17 @@ Thresholds are flags: `--spread-min`, `--under-min`, `--min-books`,
 
 ## Output
 
-- `data/snapshots/<date>/strikes_<time>.csv`: every open strike on every run,
+- `data/snapshots/<date>/strikes_<time>.csv.gz`: every open strike on every run,
   with quotes, sizes, the sportsbook center and its range across books,
   Kalshi's own implied center, fair price, and edge for taking and for
   resting on each side. This is the record for judging the rules later.
 - `data/signals/<date>.csv`: the rows that passed, appended on each run.
-- `data/team_aliases.csv`: fixed name pairings for games the matcher misses.
+
+The scheduled runs write these two folders to a separate `feed-data` branch,
+so `main` holds only code. Read a snapshot with
+`pandas.read_csv(path)` or `gzip -dc path`.
+
+- `data/team_aliases.csv` (on `main`): fixed name pairings for games the matcher misses.
   The run prints any Kalshi game it could not pair.
 
 ## Not built yet

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import os
 import sys
 from datetime import datetime, timezone
@@ -110,9 +111,9 @@ def build_rows(games, odds_events, now, aliases=None, spread_min=0.01, under_min
 
 def write_outputs(rows, out_dir: Path, now) -> tuple[Path, Path]:
     day = now.strftime("%Y-%m-%d")
-    snap = out_dir / "snapshots" / day / f"strikes_{now.strftime('%H%M%SZ')}.csv"
+    snap = out_dir / "snapshots" / day / f"strikes_{now.strftime('%H%M%SZ')}.csv.gz"
     snap.parent.mkdir(parents=True, exist_ok=True)
-    with snap.open("w", newline="") as f:
+    with gzip.open(snap, "wt", newline="") as f:
         w = csv.DictWriter(f, FIELDS)
         w.writeheader()
         w.writerows(rows)
