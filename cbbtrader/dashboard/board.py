@@ -188,7 +188,8 @@ def _extra_sections(g, extras, margin_a, total, sig_ok, prm):
             rows = _strike_rows("quotes", "", "", ms, None, None, None, False, prm)
             if series.startswith("KXNCAAMB1H"):
                 note = "Quotes only. First-half fair prices need half-time scores, which are not collected yet."
-        sections.append({"kind": "extra", "title": title, "note": note, "rows": rows})
+        sections.append({"kind": "extra", "title": title, "note": note, "rows": rows,
+                         "wkey": "ws" if series == "KXNCAAMBGAME" else None})
     return sections
 
 
@@ -269,7 +270,8 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
             c = None if s_fair is None else sgn * s_fair
             lo = None if s_lo is None else sgn * (s_lo + s_shift)
             hi = None if s_hi is None else sgn * (s_hi + s_shift)
-            sections.append({"kind": "spread", "title": f"{team} spread",
+            sections.append({"kind": "spread", "title": f"{team} spread", "wkey": "ws",
+                             "team": team, "other": other, "source": s_src, "has_model": s_model is not None,
                              "yes_means": f"{team} wins by more than the strike",
                              "no_means": f"{other} gets the points",
                              "rows": _strike_rows("spread" if c is not None else "quotes",
@@ -277,7 +279,8 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
         if g.totals:
             lo = None if t_lo is None else t_lo + t_shift
             hi = None if t_hi is None else t_hi + t_shift
-            sections.append({"kind": "total", "title": "Total",
+            sections.append({"kind": "total", "title": "Total", "wkey": "wt",
+                             "source": t_src, "has_model": t_model is not None,
                              "yes_means": "Over", "no_means": "Under",
                              "rows": _strike_rows("total" if t_fair is not None else "quotes",
                                                   "", "", g.totals, t_fair, lo, hi, t_sig, prm)})
@@ -292,6 +295,7 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
             "spread": {"source": s_src, "books": s_books, "market": _favorite(g.teams, s_mkt),
                        "model": _favorite(g.teams, s_model), "fair": _favorite(g.teams, s_fair),
                        "kalshi": _favorite(g.teams, k_margin),
+                       "m_market": _r(s_mkt, 3), "m_model": _r(s_model, 3), "m_kalshi": _r(k_margin, 3),
                        "range": None if s_lo is None else _r(s_hi - s_lo, 2)},
             "total": {"source": t_src, "books": t_books, "market": _r(t_mkt, 2), "model": _r(t_model, 2),
                       "fair": _r(t_fair, 2), "kalshi": _r(k_total, 2),
@@ -303,6 +307,39 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
         })
     out.sort(key=lambda x: (x["tip"] is None, x["tip"] or "", x["key"]))
     return out
+
+
+# --- The board at every slider position --------------------------------------
+
+WEIGHTS = [i / 20 for i in range(21)]       # the slider's stops: 0%, 5%, ..., 100%
+_DERIVED = ("take_yes", "take_no", "rest_yes", "rest_no", "signal", "bet", "edge")
+
+
+def build_grid(games, odds_events, model_games, now: datetime, aliases=None,
+               extras: dict | None = None, prm: Params | None = None) -> list[dict]:
+    """build_board with, on every priced strike, `fg`: its fair Yes price at
+    each weight in WEIGHTS. The page works out edges and flags from that and
+    the quotes, so moving a slider or a threshold needs no server."""
+    prm = prm or Params()
+    out = None
+    for w in WEIGHTS:
+        b = build_board(games, odds_events, model_games, now,
+                        Params(w, w, prm.spread_min, prm.under_min, prm.min_books, prm.max_age_hours),
+                        aliases, extras)
+        if out is None:
+            out = b
+            for g in out:
+                for s in g["sections"]:
+                    for r in s["rows"]:
+                        for k in _DERIVED:
+                            r.pop(k, None)
+                        r["fg"] = None if r["fair_yes"] is None else []
+        for g0, g in zip(out, b):
+            for s0, s in zip(g0["sections"], g["sections"]):
+                for r0, r in zip(s0["rows"], s["rows"]):
+                    if r0["fg"] is not None:
+                        r0["fg"].append(r["fair_yes"])
+    return out or []
 
 
 # --- A logged feed run -------------------------------------------------------
@@ -342,7 +379,8 @@ def board_from_snapshot(rows: list[dict], prm: Params | None = None) -> list[dic
             sig = src == "books" and not started
             rows_out = _strike_rows(kind, team, other, ms, center, lo, hi, sig, prm)
             if kind == "spread":
-                sections.append({"kind": "spread", "title": f"{team} spread",
+                sections.append({"kind": "spread", "title": f"{team} spread", "team": team, "other": other,
+                                 "source": src, "has_model": False,
                                  "yes_means": f"{team} wins by more than the strike",
                                  "no_means": f"{other} gets the points", "rows": rows_out})
                 if team == a or "spread" not in summary:
@@ -354,16 +392,18 @@ def board_from_snapshot(rows: list[dict], prm: Params | None = None) -> list[dic
                         "model": None,
                         "fair": _favorite(g["teams"], None if center is None else sgn * center),
                         "kalshi": _favorite(g["teams"], None if kc is None else sgn * kc),
+                        "m_market": None if center is None else sgn * center, "m_model": None,
+                        "m_kalshi": None if kc is None else sgn * kc,
                         "range": None if lo is None or hi is None else _r(abs(hi - lo), 2)}
             else:
-                sections.append({"kind": "total", "title": "Total", "yes_means": "Over",
-                                 "no_means": "Under", "rows": rows_out})
+                sections.append({"kind": "total", "title": "Total", "source": src, "has_model": False,
+                                 "yes_means": "Over", "no_means": "Under", "rows": rows_out})
                 summary["total"] = {"source": src, "books": int(_fl(rs[0].get("books")) or 0),
                                     "market": center, "model": None, "fair": center,
                                     "kalshi": _fl(rs[0].get("kalshi_center")),
                                     "range": None if lo is None or hi is None else _r(hi - lo, 2)}
         empty = {"source": None, "books": 0, "market": None, "model": None, "fair": None,
-                 "kalshi": None, "range": None}
+                 "kalshi": None, "range": None, "m_market": None, "m_model": None, "m_kalshi": None}
         plays = [dict(r, market=s["kind"]) for s in sections for r in s["rows"] if r["signal"]]
         best_s = max((r for r in plays if r["market"] == "spread"), key=lambda r: r["edge"], default=None)
         best_u = max((r for r in plays if r["market"] == "total"), key=lambda r: r["edge"], default=None)

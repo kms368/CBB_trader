@@ -22,6 +22,7 @@ body { margin: 0; background: var(--bg); color: var(--ink);
   font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 20px;
   background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+a { color: var(--accent); }
 h1 { font-size: 17px; margin: 0 8px 0 0; }
 h2 { font-size: 15px; margin: 0; }
 main { padding: 16px 20px 60px; max-width: 1500px; margin: 0 auto; }
@@ -77,13 +78,14 @@ td.gl, th.gl { border-left: 1px solid var(--line); }
   <h1>CBB Board</h1>
   <select id="source" title="Where the data comes from">
     <option value="live">Live</option>
-    <option value="snapshot">Logged feed run</option>
+    <option value="snapshot" id="sourceSnap">Logged feed run</option>
     <option value="sample">Sample data</option>
   </select>
   <select id="run" hidden></select>
   <button id="sync" hidden title="Fetch the newest logged runs from the feed-data branch">Sync runs</button>
   <button id="refresh" class="primary">Refresh</button>
   <button id="refreshOdds" title="Pull sportsbook lines now, even if they were pulled in the last 15 minutes. Costs 2 Odds API credits.">Refresh sportsbook lines</button>
+  <a id="runFeed" hidden target="_blank" rel="noopener" title="Opens the feed on GitHub. Press Run workflow there to pull sportsbook lines and rebuild this page now. It takes about a minute.">Run the feed now</a>
   <label class="status"><input type="checkbox" id="auto"> auto every 2 min</label>
   <span class="spacer"></span>
   <span class="status" id="status"></span>
@@ -119,6 +121,65 @@ td.gl, th.gl { border-left: 1px solid var(--line); }
 "use strict";
 const $ = id => document.getElementById(id);
 const st = { data: null, selected: null, timer: null, poll: null };
+// Opened from the local server, or as a published page that reads board.json?
+const LOCAL = ["127.0.0.1", "localhost"].includes(location.hostname);
+const fee = (p, maker) => (maker ? 0.0175 : 0.07) * p * (1 - p);     // Kalshi fee per contract
+const ok = p => p !== null && p !== undefined && p > 0 && p < 1;
+const take = (fair, p) => ok(p) ? fair - p - fee(p) : null;
+const rest = (fair, p) => ok(p) ? fair - p - fee(p, true) : null;
+
+// Edges and flags, worked out here from each strike's fair price and quotes.
+function derive(d) {
+  const ws = d.sliders ? +$("ws").value / 100 : 0, wt = d.sliders ? +$("wt").value / 100 : 0;
+  const smin = ($("smin").value || 0) / 100, umin = ($("umin").value || 0) / 100;
+  const now = d.clock === "fixed" ? new Date(d.now) : new Date();
+  const favOf = (teams, m) => m === null || m === undefined ? null : { team: m >= 0 ? teams[0] : teams[1], by: Math.abs(m) };
+  for (const g of d.games) {
+    g.started = !!g.tip && new Date(g.tip) <= now;
+    const sp = g.spread, tt = g.total;
+    const blend = (mkt, mdl, w) => mkt === null || mkt === undefined ? null : (mdl === null || mdl === undefined ? mkt : mkt + w * (mdl - mkt));
+    sp.fair = favOf(g.teams, blend(sp.m_market, sp.m_model, ws));
+    tt.fair = blend(tt.market, tt.model, wt);
+    const plays = [];
+    for (const s of g.sections) {
+      const w = s.wkey === "ws" ? ws : s.wkey === "wt" ? wt : 0;
+      const canFlag = !g.started && (s.kind === "spread" || s.kind === "total") &&
+        (s.source !== "kalshi" || (w > 0 && s.has_model));
+      for (const r of s.rows) {
+        const f0 = r.fg ? r.fg[0] : r.fair0 === undefined ? (r.fair0 = r.fair_yes) : r.fair0;
+        const fair = r.fg ? r.fg[Math.min(Math.round(w * 20), r.fg.length - 1)] : f0;
+        r.fair_yes = fair; r.signal = ""; r.bet = ""; r.edge = null;
+        r.take_yes = r.take_no = r.rest_yes = r.rest_no = null;
+        if (fair === null || fair === undefined) continue;
+        r.shift = fair - f0;
+        const bid = ok(r.yes_bid) ? r.yes_bid : null, ask = ok(r.yes_ask) ? r.yes_ask : null;
+        r.take_yes = take(fair, ask);
+        r.take_no = bid === null ? null : take(1 - fair, 1 - bid);
+        if (bid !== null && ask !== null && ask - bid > 0.011) {
+          r.rest_yes = rest(fair, bid + 0.01);
+          r.rest_no = rest(1 - fair, 1 - ask + 0.01);
+        }
+        if (!canFlag) continue;
+        if (s.kind === "spread") {
+          const y = r.take_yes, n = r.take_no;
+          const side = y !== null && (n === null || y >= n) ? "yes" : n !== null ? "no" : null;
+          if (side && r["take_" + side] >= smin) {
+            r.signal = "take_" + side; r.edge = r["take_" + side];
+            r.bet = side === "yes" ? s.team + " -" + r.strike + ": buy Yes at " + ask.toFixed(2)
+                                   : s.other + " +" + r.strike + ": buy No at " + (1 - bid).toFixed(2);
+          }
+        } else if (r.take_no !== null && r.take_no >= umin) {
+          r.signal = "take_no"; r.edge = r.take_no;
+          r.bet = "Under " + r.strike + ": buy No at " + (1 - bid).toFixed(2);
+        }
+        if (r.signal) plays.push({ kind: s.kind, edge: r.edge, bet: r.bet });
+      }
+    }
+    const best = k => plays.filter(p => p.kind === k).sort((a, b) => b.edge - a.edge)[0] || null;
+    g.plays = plays.length; g.best_spread = best("spread"); g.best_under = best("total");
+  }
+  return d;
+}
 
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -157,17 +218,18 @@ function srcTag(s) {
   return el("span", { class: "tag", title: tip, text: label });
 }
 
-function query() {
-  const p = new URLSearchParams({ source: $("source").value, ws: $("ws").value / 100, wt: $("wt").value / 100,
-    smin: ($("smin").value || 0) / 100, umin: ($("umin").value || 0) / 100 });
-  if ($("source").value === "snapshot") p.set("ref", $("run").value);
-  return p.toString();
+function boardUrl() {
+  const src = $("source").value;
+  if (!LOCAL) return (src === "sample" ? "sample.json" : "board.json") + "?t=" + Date.now();
+  const p = new URLSearchParams({ source: src });
+  if (src === "snapshot") p.set("ref", $("run").value);
+  return "/api/board?" + p;
 }
 
 async function load() {
   if ($("source").value === "snapshot" && !$("run").value) { render({ games: [], status: { note: "No logged runs found. Press Sync runs." }, source: "snapshot" }); return; }
   try {
-    const r = await fetch("/api/board?" + query());
+    const r = await fetch(boardUrl());
     const d = await r.json();
     if (d.error) throw new Error(d.error);
     render(d);
@@ -175,30 +237,36 @@ async function load() {
     if (d.status && d.status.busy) st.poll = setTimeout(load, 1500);
   } catch (e) {
     $("banner").hidden = false;
-    $("banner").textContent = "Could not load the board: " + e.message + ". Is the server still running?";
+    $("banner").textContent = "Could not load the board: " + e.message + (LOCAL ? ". Is the server still running?" : ". The first scheduled run may not have finished yet.");
   }
 }
 
 function render(d) {
-  st.data = d;
+  st.data = derive(d);
   const s = d.status || {}, live = d.source === "live";
+  if (d.clock !== "fixed") d.now = new Date().toISOString();
   $("refresh").disabled = !live || !!s.busy;
-  $("refreshOdds").hidden = !live || !s.odds_key;
+  $("refreshOdds").hidden = !LOCAL || !live || !s.odds_key;
+  $("runFeed").hidden = LOCAL || !live || !s.run_url;
+  if (s.run_url) $("runFeed").href = s.run_url;
   $("refreshOdds").disabled = !!s.busy;
   $("auto").parentElement.hidden = !live;
+  $("sourceSnap").hidden = $("sourceSnap").disabled = !LOCAL;
   $("controls").classList.toggle("off", !d.sliders);
   $("ws").disabled = $("wt").disabled = !d.sliders;
 
-  const status = $("status");
+  const status = $("status"), notes0 = [];
   status.replaceChildren();
   if (live) {
     const parts = [["Kalshi", ago(s.kalshi_at, d.now)],
       ["Sportsbooks", s.odds_key ? ago(s.odds_at, d.now) + (s.odds_remaining ? ", " + Number(s.odds_remaining).toLocaleString() + " credits left" : "") : "no key, using the model file's line"],
       ["Model", ago(s.model_at, d.now)]];
+    if (!LOCAL && (new Date(d.now) - new Date(s.kalshi_at)) > 45 * 60000)
+      notes0.push("The last scheduled run was " + ago(s.kalshi_at, d.now) + ". GitHub may be running late; use Run the feed now.");
     parts.forEach(([k, v], i) => { if (i) status.append(" · "); status.append(el("b", { text: k }), " " + v); });
     if (s.busy) status.append(d.games.length ? " · loading the other markets…" : " · refreshing…");
   }
-  const notes = [];
+  const notes = notes0;
   if (s.note) notes.push(s.note);
   for (const [k, v] of Object.entries(s.errors || {}))
     notes.push(k === "extras" ? "Kalshi did not return these markets this time: " + v + ". Spreads and totals are current."
@@ -269,7 +337,7 @@ function renderDetail(g) {
       const tr = el("tr", {}, el("td", { class: "l", title: r.ticker, text: s.kind === "extra" && r.label ? r.label : num(r.strike) }),
         el("td", { text: px(r.yes_bid) }), el("td", { text: px(r.yes_ask) }));
       if (priced) {
-        const range = r.fair_lo !== null && r.fair_hi !== null ? "Across sportsbooks: " + fairPx(r.fair_lo) + " to " + fairPx(r.fair_hi) : null;
+        const range = r.fair_lo !== null && r.fair_hi !== null ? "Across sportsbooks: " + fairPx(r.fair_lo + (r.shift || 0)) + " to " + fairPx(r.fair_hi + (r.shift || 0)) : null;
         tr.append(el("td", { title: range }, el("b", { text: fairPx(r.fair_yes) })),
           edgeCell(r, "yes", r.signal === "take_yes", s.kind !== "spread"), edgeCell(r, "no", r.signal === "take_no", s.kind === "extra"));
       }
@@ -284,6 +352,7 @@ function renderDetail(g) {
 
 async function refresh(odds) {
   $("refresh").disabled = true;
+  if (!LOCAL) return load();
   await fetch("/api/refresh" + (odds ? "?odds=1" : ""), { method: "POST" });
   setTimeout(load, 400);
 }
@@ -303,8 +372,7 @@ function sourceChanged() {
   $("run").hidden = $("sync").hidden = !snap;
   if (snap) loadRuns(false); else load();
 }
-let debounce;
-function soon() { clearTimeout(debounce); debounce = setTimeout(load, 120); }
+function soon() { if (st.data) render(st.data); }
 
 $("source").addEventListener("change", sourceChanged);
 $("run").addEventListener("change", load);
@@ -314,10 +382,12 @@ $("refreshOdds").addEventListener("click", () => refresh(true));
 for (const id of ["ws", "wt"]) $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "%"; soon(); });
 for (const id of ["smin", "umin"]) $(id).addEventListener("input", soon);
 for (const id of ["onlyPlays", "showRest"]) $(id).addEventListener("change", () => st.data && render(st.data));
-$("auto").addEventListener("change", () => {
+function autoChanged() {
   clearInterval(st.timer);
   if ($("auto").checked) st.timer = setInterval(() => { if ($("source").value === "live") refresh(false); }, 120000);
-});
+}
+$("auto").addEventListener("change", autoChanged);
+if (!LOCAL) { $("auto").checked = true; autoChanged(); }   // a published page just re-reads the latest run
 load();
 </script>
 </body>

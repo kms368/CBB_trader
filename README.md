@@ -15,7 +15,7 @@ Python only. Nothing here places an order yet.
 | `cbbtrader/matching.py` | Pairs a Kalshi game with its sportsbook game by team names and time. |
 | `cbbtrader/feed.py` | One run: fetch both, price every strike, write the log, list signals. |
 | `cbbtrader/dashboard/` | The local board: a small web app that shows every game and Kalshi strike with fair price and edge. |
-| `.github/workflows/feed.yml` | Runs the feed every 15 minutes and commits the log to the `feed-data` branch. |
+| `.github/workflows/feed.yml` | Every 15 minutes: runs the feed, commits the log to the `feed-data` branch, and publishes the board. |
 
 ## Running it
 
@@ -34,23 +34,14 @@ month.
 
 ## The board
 
-```
-python3 -m cbbtrader.dashboard
-```
+The board is a web page. Every 15-minute run rebuilds it and publishes it
+with GitHub Pages, so opening it is a bookmark:
 
-This opens http://127.0.0.1:8765 in the browser. It is read-only, places no
-orders, and listens on this machine only. Stop it with Ctrl+C.
+**https://kms368.github.io/cbb_trader/**
 
-For the full sportsbook consensus, put the Odds API key in a file named
-`.env` in the repository folder (the file is ignored by git and the key is
-never sent to the browser):
-
-```
-ODDS_API_KEY=your-key-here
-```
-
-Without the key the board still works, using the single sportsbook line
-printed in the public model file as the market line.
+Nothing to install and no Terminal. It needs Pages turned on once: in the
+repository on GitHub, Settings, Pages, Source: **GitHub Actions**. The page
+is public, like this repository. It holds prices only, never a key.
 
 - **Slate.** One row per game Kalshi has spread or total markets for: the
   market line, the ratings model's number, the fair number, the center of
@@ -64,13 +55,17 @@ printed in the public model file as the market line.
   market line toward the ratings model (read from the public
   trashduty/cbb output file, never written to). At 0 the fair number is the
   market alone.
-- **Data source.** Live, any run logged by the 15-minute feed (press Sync
-  runs to fetch the `feed-data` branch), or a bundled sample for days with
-  no games.
+- **Sample data.** A bundled example for days with no games.
 
-Refresh pulls Kalshi and the model file. Sportsbook lines are pulled again
-only when they are more than 15 minutes old, since each pull costs 2
-credits; the separate button forces it.
+Quotes are as of the last run, shown at the top right. The page re-reads the
+latest run every 2 minutes. For fresh numbers now, **Run the feed now** opens
+the feed on GitHub: press Run workflow there and the page updates in about a
+minute.
+
+The same board can also run on your own machine with
+`python3 -m cbbtrader.dashboard`, which reads Kalshi directly on each refresh
+and can replay any logged run. That path takes the Odds API key from a local
+`.env` file (`ODDS_API_KEY=...`, ignored by git).
 
 ## How a strike gets its fair price
 

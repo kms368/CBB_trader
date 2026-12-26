@@ -110,6 +110,33 @@ class Board(unittest.TestCase):
         self.assertTrue(all(r["signal"] == "" for s in extra.values() for r in s["rows"]))
 
 
+class Grid(unittest.TestCase):
+    def test_grid_holds_the_fair_price_at_every_slider_stop(self):
+        games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
+        grid = board.build_grid(games, oddsapi.parse(SAMPLE["odds"]), model.parse(SAMPLE["model_csv"], NOW), NOW)
+        at = {0: sample_board(), 3: sample_board(w_spread=0.15, w_total=0.15), 20: sample_board(w_spread=1, w_total=1)}
+        for i, ref in at.items():
+            for g, h in zip(grid, ref):
+                for s, t in zip(g["sections"], h["sections"]):
+                    for r, q in zip(s["rows"], t["rows"]):
+                        self.assertEqual(len(r["fg"]), 21)
+                        self.assertEqual(r["fg"][i], q["fair_yes"])
+
+    def test_published_site_is_complete(self):
+        import tempfile
+        from unittest import mock
+        from cbbtrader.dashboard import publish
+        raw = {s: SAMPLE["kalshi"].get(s, []) for s in board.ALL_SERIES}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(publish, "collect", return_value=(raw, oddsapi.parse(SAMPLE["odds"]), {}, [], {})):
+            publish.main(["--site", tmp + "/site", "--out", tmp + "/log"])
+            site = Path(tmp) / "site"
+            d = json.loads((site / "board.json").read_text())
+            self.assertEqual(len(d["games"]), 4)
+            self.assertTrue((site / "index.html").exists() and (site / "sample.json").exists())
+            self.assertEqual(len(list((Path(tmp) / "log" / "snapshots").glob("*/strikes_*.csv.gz"))), 1)
+
+
 class Snapshot(unittest.TestCase):
     def test_logged_run_round_trips(self):
         from cbbtrader import feed

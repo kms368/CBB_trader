@@ -124,19 +124,19 @@ def live_payload(state: State, prm: board.Params) -> dict:
     games = kalshi.parse_events(raw.get(kalshi.SPREAD_SERIES, []), raw.get(kalshi.TOTAL_SERIES, []))
     aliases = matching.load_aliases(REPO / "data" / "team_aliases.csv")
     now = datetime.now(timezone.utc)
-    return {"source": "live", "now": _iso(now), "status": status, "sliders": True,
-            "games": board.build_board(games, odds, mg, now, prm, aliases, board.parse_extras(raw))}
+    return {"source": "live", "now": _iso(now), "clock": "wall", "status": status, "sliders": True,
+            "games": board.build_grid(games, odds, mg, now, aliases, board.parse_extras(raw))}
 
 
-def sample_payload(prm: board.Params) -> dict:
+def sample_payload(prm: board.Params | None = None) -> dict:
     d = json.loads((HERE / "sample" / "sample.json").read_text())
     now = datetime.fromisoformat(d["captured_at"])
     games = kalshi.parse_events(d["kalshi"].get(kalshi.SPREAD_SERIES, []), d["kalshi"].get(kalshi.TOTAL_SERIES, []))
-    return {"source": "sample", "now": _iso(now), "sliders": True,
+    return {"source": "sample", "now": _iso(now), "clock": "fixed", "sliders": True,
             "status": {"note": "Sample data: real Kalshi quotes captured " + d["captured_at"][:16].replace("T", " ")
                                + " UTC, with made-up sportsbook lines and model numbers."},
-            "games": board.build_board(games, oddsapi.parse(d["odds"]), model.parse(d["model_csv"], now),
-                                       now, prm, None, board.parse_extras(d["kalshi"]))}
+            "games": board.build_grid(games, oddsapi.parse(d["odds"]), model.parse(d["model_csv"], now),
+                                      now, None, board.parse_extras(d["kalshi"]))}
 
 
 # --- Logged feed runs --------------------------------------------------------
@@ -188,7 +188,7 @@ def read_snapshot(ref: str) -> list[dict]:
 def snapshot_payload(ref: str, prm: board.Params) -> dict:
     rows = read_snapshot(ref)
     at = rows[0]["captured_at"] if rows else None
-    return {"source": "snapshot", "now": at, "sliders": False,
+    return {"source": "snapshot", "now": at, "clock": "fixed", "sliders": False,
             "status": {"note": f"Logged feed run from {at}. Fair centers are the ones the feed logged."},
             "games": board.board_from_snapshot(rows, prm)}
 
