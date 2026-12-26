@@ -26,7 +26,7 @@ from . import pricing as p
 
 FIELDS = ["captured_at", "game", "teams", "tip_time", "minutes_to_tip", "market", "team",
           "strike", "ticker", "yes_bid", "yes_ask", "yes_bid_size", "yes_ask_size", "volume",
-          "center_source", "fair_center", "books", "book_low", "book_high", "kalshi_center",
+          "center_source", "fair_center", "books_listed", "books", "book_low", "book_high", "kalshi_center",
           "fair_yes", "take_yes", "take_no", "rest_yes", "rest_no", "match", "signal", "bet"]
 
 
@@ -60,9 +60,10 @@ def build_rows(games, odds_events, now, aliases=None, spread_min=0.01, under_min
             groups = {}
             for m in markets:
                 groups.setdefault(m.team, []).append(m)
-            book = None
+            book, listed = None, ""
             if hit:
                 lines = hit[0].spreads if kind == "spread" else hit[0].totals
+                listed = len(lines)         # books quoting this market at all, fresh or not
                 book = cons.consensus(lines, kind, now, min_books, max_age_hours)
             quotes_by = {t: [p.StrikeQuote(m.strike, m.yes_bid, m.yes_ask, m.ticker) for m in ms]
                          for t, ms in groups.items()}
@@ -101,7 +102,7 @@ def build_rows(games, odds_events, now, aliases=None, spread_min=0.01, under_min
                                  "ticker": m.ticker, "yes_bid": _r(m.yes_bid, 2), "yes_ask": _r(m.yes_ask, 2),
                                  "yes_bid_size": m.yes_bid_size, "yes_ask_size": m.yes_ask_size,
                                  "volume": m.volume, "center_source": source, "fair_center": _r(center, 2),
-                                 "books": book.books if book else "", "book_low": _r(lo, 2),
+                                 "books_listed": listed, "books": book.books if book else "", "book_low": _r(lo, 2),
                                  "book_high": _r(hi, 2), "kalshi_center": _r(k_center, 2),
                                  "fair_yes": _r(e.fair_yes), "take_yes": _r(e.take_yes),
                                  "take_no": _r(e.take_no), "rest_yes": _r(e.rest_yes),
@@ -155,6 +156,11 @@ def main(argv=None) -> int:
     snap, sig = write_outputs(rows, Path(args.out), now)
     signals = [r for r in rows if r["signal"]]
     print(f"Logged {len(rows)} strikes to {snap}")
+    if odds_events:
+        waiting = sorted({r["teams"] for r in rows if r["match"] and r["center_source"] != "books"})
+        priced = {r["teams"] for r in rows if r["center_source"] == "books"}
+        print(f"{len(priced)} games priced off sportsbooks; {len(waiting)} matched but short of "
+              f"{args.min_books} fresh sportsbook lines on a market")
     for label in unmatched:
         print(f"  no sportsbook match: {label}")
     print(f"{len(signals)} strikes pass the rules (appended to {sig})")
