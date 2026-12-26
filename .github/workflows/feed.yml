@@ -1,0 +1,34 @@
+name: Daily feed
+
+# Reads sportsbook lines and Kalshi quotes, logs every strike, and commits the
+# log to data/. Read-only on both services: it places no orders.
+on:
+  schedule:
+    - cron: "0 15 * * *"   # 10:00 AM Eastern (11:00 AM during daylight time)
+    - cron: "0 22 * * *"   # 5:00 PM Eastern (6:00 PM during daylight time)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: feed
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run feed
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python3 -m cbbtrader.feed
+      - name: Commit log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots data/signals
+          git diff --cached --quiet || git commit -m "Feed snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
