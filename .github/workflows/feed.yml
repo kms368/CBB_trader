@@ -1,0 +1,44 @@
+name: Daily feed
+
+# Reads sportsbook lines and Kalshi quotes and logs every strike. Read-only on
+# both services: it places no orders. The log goes to the feed-data branch so
+# main holds only code.
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes; GitHub can start a run a few minutes late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: feed
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/feed-data >/dev/null; then
+            git fetch --depth 1 origin feed-data
+            git worktree add -B feed-data feed-data FETCH_HEAD
+          else
+            git worktree add --orphan -b feed-data feed-data
+          fi
+      - name: Run feed
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python3 -m cbbtrader.feed --out feed-data/data
+      - name: Commit log
+        working-directory: feed-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "Feed snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin feed-data
