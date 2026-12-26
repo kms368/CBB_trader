@@ -66,7 +66,14 @@ td.gl, th.gl { border-left: 1px solid var(--line); }
 .count.zero { background: transparent; color: var(--muted); font-weight: 400; }
 #detail { margin-top: 18px; }
 #detail .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; margin-bottom: 10px; }
-.ladders { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 14px; align-items: start; }
+#plays tbody tr { cursor: pointer; }
+#plays tbody tr:hover { background: var(--sel); }
+.pill { padding: 1px 6px; border-radius: 4px; }
+.cap .count { font-size: 12px; }
+.ladders.wide { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+tr.playrow td { background: var(--ok-bg); }
+tr.playrow td.play { background: var(--good-bg); }
+.ladders { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
 .ladder .cap { padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .ladder .cap .small { color: var(--muted); }
 .rest { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
@@ -100,14 +107,15 @@ td.gl, th.gl { border-left: 1px solid var(--line); }
     <label>Spread edge at least <input type="number" id="smin" value="1" step="0.5"> ¢</label>
     <label>Under edge at least <input type="number" id="umin" value="3" step="0.5"> ¢</label>
     <label><input type="checkbox" id="onlyPlays"> only games with plays</label>
-    <label><input type="checkbox" id="showRest"> show resting-order edges</label>
+    <label title="Adds fair price, size, volume, resting-order edges, overs and the other Kalshi markets to the game view."><input type="checkbox" id="full"> full detail</label>
   </div>
+  <div class="card ladder" id="plays" style="margin-bottom:14px"></div>
   <div class="card">
     <table id="slate">
       <thead>
         <tr><th class="l" rowspan="2">Tip</th><th class="l" rowspan="2">Game</th>
-          <th class="grp" colspan="4">Spread (favorite by)</th><th class="grp" colspan="4">Total</th>
-          <th class="grp" rowspan="2">Plays</th><th class="l gl" rowspan="2">Best spread</th><th class="l" rowspan="2">Best under</th></tr>
+          <th class="grp" colspan="4">Spread</th><th class="grp" colspan="4">Total</th>
+          <th class="grp" rowspan="2">Plays</th></tr>
         <tr><th class="gl">Market</th><th>Model</th><th>Fair</th><th>Kalshi</th>
           <th class="gl">Market</th><th>Model</th><th>Fair</th><th>Kalshi</th></tr>
       </thead>
@@ -127,6 +135,12 @@ const fee = (p, maker) => (maker ? 0.0175 : 0.07) * p * (1 - p);     // Kalshi f
 const ok = p => p !== null && p !== undefined && p > 0 && p < 1;
 const take = (fair, p) => ok(p) ? fair - p - fee(p) : null;
 const rest = (fair, p) => ok(p) ? fair - p - fee(p, true) : null;
+// Highest whole-cent price that still leaves `min` of edge after the taker fee.
+function buyUpTo(fair, min) {
+  for (let c = 99; c >= 1; c--) { const p = c / 100; if (fair - p - fee(p) >= min - 1e-9) return p; }
+  return null;
+}
+const hcap = x => (x > 0 ? "+" : x < 0 ? "-" : "") + Math.abs(x).toFixed(1);
 
 // Edges and flags, worked out here from each strike's fair price and quotes.
 function derive(d) {
@@ -141,6 +155,7 @@ function derive(d) {
     sp.fair = favOf(g.teams, blend(sp.m_market, sp.m_model, ws));
     tt.fair = blend(tt.market, tt.model, wt);
     const plays = [];
+    g.lines = {}; g.lines[g.teams[0]] = []; g.lines[g.teams[1]] = []; g.unders = []; g.overs = [];
     for (const s of g.sections) {
       const w = s.wkey === "ws" ? ws : s.wkey === "wt" ? wt : 0;
       const canFlag = !g.started && (s.kind === "spread" || s.kind === "total") &&
@@ -172,11 +187,27 @@ function derive(d) {
           r.signal = "take_no"; r.edge = r.take_no;
           r.bet = "Under " + r.strike + ": buy No at " + (1 - bid).toFixed(2);
         }
-        if (r.signal) plays.push({ kind: s.kind, edge: r.edge, bet: r.bet });
+        // The two bets a strike offers, each as a plain line with its own price.
+        const min = s.kind === "spread" ? smin : umin;
+        const mk = (label, sort, side, price, f, size) => ({ label, sort, price, fair: f, size, row: r,
+          edge: r["take_" + side], rest: r["rest_" + side], play: r.signal === "take_" + side,
+          limit: canFlag ? buyUpTo(f, min) : null, canFlag, game: g, kind: s.kind });
+        let made = [];
+        if (s.kind === "spread") {
+          made = [mk(s.team + " " + hcap(-r.strike), -r.strike, "yes", ask, fair, r.yes_ask_size),
+                  mk(s.other + " " + hcap(r.strike), r.strike, "no", bid === null ? null : 1 - bid, 1 - fair, r.yes_bid_size)];
+          g.lines[s.team].push(made[0]); g.lines[s.other].push(made[1]);
+        } else {
+          made = [mk("Over " + r.strike, r.strike, "yes", ask, fair, r.yes_ask_size),
+                  mk("Under " + r.strike, r.strike, "no", bid === null ? null : 1 - bid, 1 - fair, r.yes_bid_size)];
+          made[0].limit = null; made[0].canFlag = false;      // overs are outside the rules
+          g.overs.push(made[0]); g.unders.push(made[1]);
+        }
+        for (const b of made) if (b.play) plays.push(b);
       }
     }
-    const best = k => plays.filter(p => p.kind === k).sort((a, b) => b.edge - a.edge)[0] || null;
-    g.plays = plays.length; g.best_spread = best("spread"); g.best_under = best("total");
+    for (const k of Object.keys(g.lines)) g.lines[k].sort((a, b) => a.sort - b.sort);
+    g.plays = plays.length; g.playList = plays;
   }
   return d;
 }
@@ -194,7 +225,7 @@ const cents = x => x === null || x === undefined ? "" : (x >= 0 ? "+" : "") + (x
 const px = x => x === null || x === undefined ? "" : Math.round(x * 100) + "¢";
 const fairPx = x => x === null || x === undefined ? "" : (x * 100).toFixed(1) + "¢";
 const num = (x, d = 1) => x === null || x === undefined ? "" : Number(x).toFixed(d);
-const fav = f => !f ? "" : (f.by < 0.05 ? "Pick" : f.team + " " + f.by.toFixed(1));
+const fav = f => !f ? "" : (f.by < 0.05 ? "Pick" : f.team + " -" + f.by.toFixed(1));
 const qty = x => !x ? "" : x >= 10000 ? (x / 1000).toFixed(0) + "k" : x >= 1000 ? (x / 1000).toFixed(1) + "k" : String(Math.round(x));
 
 function ago(iso, now) {
@@ -274,13 +305,11 @@ function render(d) {
   $("banner").hidden = !notes.length;
   $("banner").textContent = notes.join(" ");
 
+  renderPlays(d, s);
   const body = $("slate").tBodies[0];
   body.replaceChildren();
   const games = d.games.filter(g => !$("onlyPlays").checked || g.plays > 0);
   for (const g of games) {
-    const edge = b => !b ? el("td", { class: "l muted", text: "" }) :
-      el("td", { class: "l bet" }, el("span", { class: "play", style: "padding:1px 6px;border-radius:4px", text: cents(b.edge) }), " " + b.bet);
-    const bs = edge(g.best_spread); bs.classList.add("gl");
     const tr = el("tr", { class: g.key === st.selected ? "sel" : null },
       el("td", { class: "l" }, tipText(g), g.started ? el("span", { class: "tag", style: "margin-left:6px", text: "started" }) : null),
       el("td", { class: "l" }, el("b", { text: g.teams[0] }), el("span", { class: "muted", text: " vs " }), el("b", { text: g.teams[1] })),
@@ -292,62 +321,117 @@ function render(d) {
       el("td", { text: num(g.total.model), class: "muted" }),
       el("td", {}, el("b", { text: num(g.total.fair) })),
       el("td", { text: num(g.total.kalshi) }),
-      el("td", { class: "gl", style: "text-align:center" }, el("span", { class: "count" + (g.plays ? "" : " zero"), text: String(g.plays) })),
-      bs, edge(g.best_under));
-    tr.addEventListener("click", () => { st.selected = st.selected === g.key ? null : g.key; render(st.data); });
+      el("td", { class: "gl", style: "text-align:center" }, el("span", { class: "count" + (g.plays ? "" : " zero"), text: String(g.plays) })));
+    tr.addEventListener("click", () => select(g.key, true));
     body.append(tr);
   }
   $("empty").hidden = games.length > 0;
   $("empty").textContent = s.busy && !d.games.length ? "Fetching Kalshi markets, about ten seconds…"
     : d.games.length ? "No game has a play at these settings."
-    : "Kalshi has no open spread or total markets right now. They open one to two days before tip. Switch to Sample data or a Logged feed run to look around.";
+    : "Kalshi has no open spread or total markets right now. They open one to two days before tip. Switch to Sample data" + (LOCAL ? " or a Logged feed run" : "") + " to look around.";
   renderDetail(d.games.find(g => g.key === st.selected));
 }
 
-function edgeCell(row, side, flagged, excluded) {
-  const v = row["take_" + side], rest = row["rest_" + side];
-  const td = el("td", { class: v === null ? null : flagged ? "play" : v <= 0 ? "neg" : excluded ? null : "pos", text: cents(v) });
-  if (flagged) td.title = row.bet;
-  else if (excluded && v > 0) td.title = "Outside your rules, so this is never flagged.";
-  if ($("showRest").checked && rest !== null) td.append(el("span", { class: "rest", text: "rest " + cents(rest) }));
-  return td;
+function select(key, toggle) {
+  st.selected = toggle && st.selected === key ? null : key;
+  render(st.data);
+}
+
+// Every bet that passes the rules right now, best first.
+function renderPlays(d, s) {
+  const box = $("plays");
+  box.replaceChildren();
+  // One row per ladder (a team's lines, or a game's unders): its best line.
+  const groups = new Map();
+  for (const b of d.games.flatMap(g => g.playList || [])) {
+    const k = b.game.key + "|" + (b.kind === "spread" ? b.label.replace(/ [+-][\d.]+$/, "") : "under");
+    const cur = groups.get(k);
+    if (!cur) groups.set(k, Object.assign({ more: 0 }, b));
+    else if (b.edge > cur.edge) groups.set(k, Object.assign({}, b, { more: cur.more + 1 }));
+    else cur.more++;
+  }
+  const all = [...groups.values()].sort((a, b) => b.edge - a.edge);
+  const age = d.source === "live" && s.kalshi_at ? "Kalshi prices from " + ago(s.kalshi_at, d.now) : "";
+  box.append(el("div", { class: "cap" }, el("b", { text: all.length ? all.length + (all.length === 1 ? " play" : " plays") + " right now" : "No plays right now" }),
+    el("span", { class: "small", style: "margin-left:10px", text: age })));
+  if (!all.length) return;
+  const tb = el("tbody");
+  for (const b of all) {
+    const tr = el("tr", {},
+      el("td", { class: "l" }, el("b", { text: b.label }), b.more ? el("span", { class: "muted small", text: "  and " + b.more + " more " + (b.more === 1 ? "line" : "lines") }) : null),
+      el("td", { class: "l muted", text: b.game.teams[0] + " vs " + b.game.teams[1] }),
+      el("td", {}, el("b", { text: px(b.price) })),
+      el("td", { text: px(b.limit) }),
+      el("td", {}, el("span", { class: "play pill", text: cents(b.edge) })),
+      el("td", { class: "muted", text: qty(b.size) || "0" }),
+      el("td", { class: "l muted", text: tipText(b.game) }));
+    tr.addEventListener("click", () => select(b.game.key, false));
+    tb.append(tr);
+  }
+  box.append(el("table", {}, el("thead", {}, el("tr", {},
+    el("th", { class: "l", text: "Best bet", title: "The best line on each side that has a play. Click for the full ladder." }), el("th", { class: "l", text: "Game" }),
+    el("th", { text: "Price", title: "What it costs to buy this side on Kalshi" }),
+    el("th", { text: "Buy up to", title: "The highest price that still meets your edge rule after the fee. If Kalshi's live price is at or below this, the play is still on." }),
+    el("th", { text: "Edge", title: "Per contract, after the taker fee" }),
+    el("th", { text: "Avail", title: "Contracts offered at this price" }), el("th", { class: "l", text: "Tip" }))), tb));
+}
+
+function ladderCard(title, note, bets, full) {
+  const shown = bets.filter(b => full || b.price !== null);
+  const head = el("tr", {}, el("th", { class: "l", text: "Line" }), el("th", { text: "Price", title: "What it costs to buy this side on Kalshi" }),
+    el("th", { text: "Buy up to", title: "The highest price that still meets your edge rule after the fee" }), el("th", { text: "Edge" }));
+  if (full) head.append(el("th", { text: "Fair" }), el("th", { text: "Avail", title: "Contracts offered at this price" }), el("th", { text: "Volume" }));
+  const tb = el("tbody");
+  for (const b of shown) {
+    const edge = el("td", { class: b.edge === null ? null : b.play ? "play" : b.edge <= 0 ? "neg" : b.canFlag ? "pos" : null, text: cents(b.edge) });
+    if (full && b.rest !== null) edge.append(el("span", { class: "rest", text: "rest " + cents(b.rest) }));
+    const r = b.row, range = full && r.fair_lo !== null && r.fair_hi !== null ? "Yes side across sportsbooks: " + fairPx(r.fair_lo + (r.shift || 0)) + " to " + fairPx(r.fair_hi + (r.shift || 0)) : null;
+    const tr = el("tr", { class: b.play ? "playrow" : null }, el("td", { class: "l", title: r.ticker }, b.play ? el("b", { text: b.label }) : b.label),
+      el("td", { text: px(b.price) }), el("td", { class: b.play ? null : "muted", text: px(b.limit) }), edge);
+    if (full) tr.append(el("td", { title: range, text: fairPx(b.fair) }), el("td", { class: "muted", text: qty(b.size) || "0" }), el("td", { class: "muted", text: qty(r.volume) || "0" }));
+    tb.append(tr);
+  }
+  const n = bets.filter(b => b.play).length;
+  const cap = el("div", { class: "cap" }, el("b", { text: title }),
+    el("span", { class: n ? "count" : "count zero", style: "margin-left:8px", text: n ? n + (n === 1 ? " play" : " plays") : "no play" }));
+  if (note) cap.append(el("div", { class: "small", text: note }));
+  return el("div", { class: "card ladder" }, cap, shown.length ? el("table", {}, el("thead", {}, head), tb) : el("div", { class: "empty", text: "No quotes." }));
 }
 
 function renderDetail(g) {
   const box = $("detail");
   box.replaceChildren();
   if (!g) return;
+  const full = $("full").checked;
   box.append(el("div", { class: "head" },
     el("h2", { text: g.teams[0] + " vs " + g.teams[1] }),
     el("span", { class: "muted", text: tipText(g) + (g.tip_source === "kalshi" ? " (Kalshi's listed time, which can run late)" : "") }),
-    el("span", { class: "muted small", text: "Edges are per contract after Kalshi's taker fee. Green and bold passes your rule." })));
-  const grid = el("div", { class: "ladders" });
-  for (const s of g.sections) {
-    const priced = s.rows.some(r => r.fair_yes !== null);
-    const cap = el("div", { class: "cap" }, el("b", { text: s.title }));
-    if (s.yes_means) cap.append(el("div", { class: "small", text: "Yes: " + s.yes_means + ". No: " + s.no_means + "." }));
-    if (s.note) cap.append(el("div", { class: "small", text: s.note }));
-    const head = el("tr", {}, el("th", { class: "l", text: s.kind === "extra" ? "Market" : "Strike" }),
-      el("th", { text: "Bid" }), el("th", { text: "Ask" }));
-    if (priced) head.append(el("th", { text: "Fair", title: "Fair price of Yes. Hover a value for the range across sportsbooks." }),
-      el("th", { text: s.kind === "total" ? "Buy over" : "Buy Yes" }), el("th", { text: s.kind === "total" ? "Buy under" : "Buy No" }));
-    head.append(el("th", { text: "Size", title: "Contracts at the bid × at the ask" }), el("th", { text: "Volume" }));
-    const tb = el("tbody");
-    for (const r of s.rows) {
-      const tr = el("tr", {}, el("td", { class: "l", title: r.ticker, text: s.kind === "extra" && r.label ? r.label : num(r.strike) }),
-        el("td", { text: px(r.yes_bid) }), el("td", { text: px(r.yes_ask) }));
-      if (priced) {
-        const range = r.fair_lo !== null && r.fair_hi !== null ? "Across sportsbooks: " + fairPx(r.fair_lo + (r.shift || 0)) + " to " + fairPx(r.fair_hi + (r.shift || 0)) : null;
-        tr.append(el("td", { title: range }, el("b", { text: fairPx(r.fair_yes) })),
-          edgeCell(r, "yes", r.signal === "take_yes", s.kind !== "spread"), edgeCell(r, "no", r.signal === "take_no", s.kind === "extra"));
-      }
-      tr.append(el("td", { class: "muted", text: (qty(r.yes_bid_size) || "0") + " × " + (qty(r.yes_ask_size) || "0") }),
-        el("td", { class: "muted", text: qty(r.volume) || "0" }));
-      tb.append(tr);
-    }
-    grid.append(el("div", { class: "card ladder" }, cap, el("table", {}, el("thead", {}, head), tb)));
-  }
+    el("span", { class: "muted small", text: "Price is what the bet costs on Kalshi now. Edge is per contract after the taker fee. Green passes your rule." })));
+  const grid = el("div", { class: full ? "ladders wide" : "ladders" });
+  const spreadSrc = (g.sections.find(s => s.kind === "spread") || {}).source, totalSrc = (g.sections.find(s => s.kind === "total") || {}).source;
+  const noLine = "No sportsbook line yet, so there is nothing to compare Kalshi against.";
+  for (const t of g.teams) if (g.lines[t].length) grid.append(ladderCard(t, spreadSrc === "kalshi" && !g.lines[t].some(b => b.canFlag) ? noLine : "", g.lines[t], full));
+  if (g.unders.length) grid.append(ladderCard("Unders", totalSrc === "kalshi" && !g.unders.some(b => b.canFlag) ? noLine : "", g.unders, full));
+  if (full && g.overs.length) grid.append(ladderCard("Overs", "Outside your rules, so never flagged.", g.overs, full));
+  if (full) for (const s of g.sections.filter(s => s.kind === "extra")) grid.append(extraCard(s));
   box.append(grid);
+}
+
+function extraCard(s) {
+  const priced = s.rows.some(r => r.fair_yes !== null && r.fair_yes !== undefined);
+  const cap = el("div", { class: "cap" }, el("b", { text: s.title }));
+  if (s.note) cap.append(el("div", { class: "small", text: s.note }));
+  const head = el("tr", {}, el("th", { class: "l", text: "Market" }), el("th", { text: "Bid" }), el("th", { text: "Ask" }));
+  if (priced) head.append(el("th", { text: "Fair" }));
+  head.append(el("th", { text: "Volume" }));
+  const tb = el("tbody");
+  for (const r of s.rows) {
+    const tr = el("tr", {}, el("td", { class: "l", title: r.ticker, text: r.label || num(r.strike) }), el("td", { text: px(r.yes_bid) }), el("td", { text: px(r.yes_ask) }));
+    if (priced) tr.append(el("td", { text: fairPx(r.fair_yes) }));
+    tr.append(el("td", { class: "muted", text: qty(r.volume) || "0" }));
+    tb.append(tr);
+  }
+  return el("div", { class: "card ladder" }, cap, el("table", {}, el("thead", {}, head), tb));
 }
 
 async function refresh(odds) {
@@ -381,7 +465,7 @@ $("refresh").addEventListener("click", () => refresh(false));
 $("refreshOdds").addEventListener("click", () => refresh(true));
 for (const id of ["ws", "wt"]) $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "%"; soon(); });
 for (const id of ["smin", "umin"]) $(id).addEventListener("input", soon);
-for (const id of ["onlyPlays", "showRest"]) $(id).addEventListener("change", () => st.data && render(st.data));
+for (const id of ["onlyPlays", "full"]) $(id).addEventListener("change", () => st.data && render(st.data));
 function autoChanged() {
   clearInterval(st.timer);
   if ($("auto").checked) st.timer = setInterval(() => { if ($("source").value === "live") refresh(false); }, 120000);
