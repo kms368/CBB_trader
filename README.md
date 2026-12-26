@@ -15,6 +15,8 @@ Python only. Nothing here places an order yet.
 | `cbbtrader/matching.py` | Pairs a Kalshi game with its sportsbook game by team names and time. |
 | `cbbtrader/feed.py` | One run: fetch both, price every strike, write the log, list signals. |
 | `cbbtrader/dashboard/` | The local board: a small web app that shows every game and Kalshi strike with fair price and edge. |
+| `cbbtrader/backtest/` | The replay: past model numbers, sportsbook lines and Kalshi prices run through the rules and graded. |
+| `.github/workflows/backtest.yml` | Runs the replay on demand and keeps its data and report on the `backtest-data` branch. |
 | `.github/workflows/feed.yml` | Every 15 minutes: runs the feed, commits the log to the `feed-data` branch, and publishes the board. |
 
 ## Running it
@@ -112,7 +114,83 @@ so `main` holds only code. Read a snapshot with
 - `data/team_aliases.csv` (on `main`): fixed name pairings for games the matcher misses.
   The run prints any Kalshi game it could not pair.
 
+## Backtest
+
+The replay rebuilds, for each past game, what was known at a fixed time
+before tip, applies the rules mechanically, and grades each bet at a price
+Kalshi really quoted, with Kalshi's fee and Kalshi's own settlement.
+
+**To run it with no Terminal:** on GitHub open Actions, pick **Backtest**,
+press **Run workflow**. The report appears on that run's Summary page. The
+first run downloads the season from Kalshi and takes over an hour; later runs
+only add new games.
+
+**What goes in**
+
+| Record | Source | Cost |
+|---|---|---|
+| Model number and opening sportsbook line, frozen about a day before tip | `data/cbb_opening_snapshots.csv` in the public trashduty/cbb repository, read only | free |
+| Bid, ask and traded range for every Kalshi strike, hour by hour | Kalshi's public price history | free |
+| Results | Kalshi's settlement of each strike | free |
+| Sportsbook lines at chosen times of day | The Odds API's history | 20 credits per snapshot of the slate |
+
+The sportsbook history is the only part that costs anything. The Backtest
+workflow spends nothing unless a number is typed into its "Odds API credits
+to spend" box, never spends more than that number, and stops before the
+key's balance falls under 3,000. Six snapshots a day costs about 120 credits
+a day of history. Snapshots already downloaded are never paid for twice.
+
+**What it tries.** The fair number for a game is
+`base + weight x (model - base)`. The base is one of:
+
+- `kalshi`: Kalshi's own center at the decision time. Any edge then comes
+  from the model alone.
+- `opener`: the opening sportsbook line. It is hours old by the decision
+  time, and the replay measures what that staleness costs.
+- `books`: the sportsbook consensus at the decision time, as the daily feed
+  computes it (needs the sportsbook history).
+
+Each base is run at weights 0 to 1, at 12, 6, 3 and 1 hours before tip, and
+with two ways of getting filled: `take` pays the ask plus the taker fee;
+`rest` bids one cent above the best bid, pays the maker fee, and counts as
+filled only if a later trade before tip went through that price. One order
+per side per game, on the strike with the largest edge. Thresholds are the
+live rules: spreads 0.01, unders 0.03, no overs.
+
+**How to read the report**
+
+1. *The current rules at the opening sportsbook price*: the public tracker's
+   flags, with profit and with line value in points against Kalshi's center
+   just before tip.
+2. *Does a number known in advance beat Kalshi's price?* The slope of what
+   happened next on how far the number sat from Kalshi. 1 means the number
+   was right, 0 means it added nothing.
+3. *Trading replay*: one row per variation and period, with profit per unit
+   risked, closing line value in cents (Kalshi's mid for the same contract at
+   the last hourly bar before tip, less the price paid) and how the win rate
+   compares with the stated chance.
+
+Every ± is one standard error with a day of games as one observation, since
+bets on one slate win and lose together. Variations are chosen on games
+through `--split` (default 2026-12-07) and judged on the games after it. The
+report counts the variations it ran, because the best of many looks good by
+luck.
+
+**Limits.** Bars are hourly, so the price used is the one at the end of the
+last full hour before the decision time, and "closing" means the last hourly
+bar before tip. Kalshi's history has prices but no past order sizes, so the
+replay says nothing about how much could have been bought. The model number
+is the single frozen opening capture. One partial season is a small sample.
+
+From a command line the same three steps are:
+
+```
+python3 -m cbbtrader.backtest.kalshi_history --out backtest-data
+ODDS_API_KEY=... python3 -m cbbtrader.backtest.oddsapi_history --out backtest-data --max-credits 6000
+python3 -m cbbtrader.backtest.replay --data backtest-data
+```
+
 ## Not built yet
 
 Order placement, position sizing, first-half markets, a pre-tip closing
-capture, and grading of past signals.
+capture, and grading of the live feed's own logged signals.
