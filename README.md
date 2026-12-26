@@ -14,6 +14,7 @@ Python only. Nothing here places an order yet.
 | `cbbtrader/kalshi.py` | Open Kalshi spread and total ladders with bid, ask and size. Public data, no key. |
 | `cbbtrader/matching.py` | Pairs a Kalshi game with its sportsbook game by team names and time. |
 | `cbbtrader/feed.py` | One run: fetch both, price every strike, write the log, list signals. |
+| `cbbtrader/dashboard/` | The local board: a small web app that shows every game and Kalshi strike with fair price and edge. |
 | `.github/workflows/feed.yml` | Runs the feed every 15 minutes and commits the log to the `feed-data` branch. |
 
 ## Running it
@@ -31,6 +32,46 @@ The scheduled run reads the key from a repository secret named
 Odds API credits, so a run every 15 minutes uses 192 a day, about 5,800 a
 month.
 
+## The board
+
+```
+python3 -m cbbtrader.dashboard
+```
+
+This opens http://127.0.0.1:8765 in the browser. It is read-only, places no
+orders, and listens on this machine only. Stop it with Ctrl+C.
+
+For the full sportsbook consensus, put the Odds API key in a file named
+`.env` in the repository folder (the file is ignored by git and the key is
+never sent to the browser):
+
+```
+ODDS_API_KEY=your-key-here
+```
+
+Without the key the board still works, using the single sportsbook line
+printed in the public model file as the market line.
+
+- **Slate.** One row per game Kalshi has spread or total markets for: the
+  market line, the ratings model's number, the fair number, the center of
+  Kalshi's own prices, how many strikes pass the rules, and the best of them.
+- **Game.** Click a row for every strike: bid, ask, fair price, and the edge
+  after the taker fee for buying Yes and buying No. Strikes that pass the
+  rules are bold green. Hover a fair price for its range across sportsbooks.
+  Winner, team-total and first-half markets are listed when Kalshi has them;
+  only spreads and unders are ever flagged.
+- **Model weight.** Two sliders set how far the fair number moves from the
+  market line toward the ratings model (read from the public
+  trashduty/cbb output file, never written to). At 0 the fair number is the
+  market alone.
+- **Data source.** Live, any run logged by the 15-minute feed (press Sync
+  runs to fetch the `feed-data` branch), or a bundled sample for days with
+  no games.
+
+Refresh pulls Kalshi and the model file. Sportsbook lines are pulled again
+only when they are more than 15 minutes old, since each pull costs 2
+credits; the separate button forces it.
+
 ## How a strike gets its fair price
 
 1. **Each sportsbook's line becomes a center.** The two prices are stripped
@@ -44,8 +85,8 @@ month.
    and the edge is that price against Kalshi's ask (or bid, for No), less the
    taker fee.
 
-The ratings model is not blended in yet, so fair value is the sportsbook
-consensus alone.
+The feed does not blend in the ratings model, so its fair value is the
+sportsbook consensus alone. The board can, with its weight sliders.
 
 ## Rules applied
 

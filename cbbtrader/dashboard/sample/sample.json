@@ -1,0 +1,2981 @@
+{
+"captured_at": "2026-12-26T18:20:00+00:00",
+"about": "Kalshi quotes are real public data captured at captured_at. The sportsbook lines and model numbers are made up for demonstration.",
+"kalshi": {
+"KXNCAAMBSPREAD": [
+{
+"event_ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM",
+"title": "Virginia vs Clemson: Spread",
+"markets": [
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-CLEM14",
+"title": "Clemson wins by over 13.5 points",
+"yes_sub_title": "Clemson wins by over 13.5 points",
+"strike_type": "greater",
+"floor_strike": 13.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.0900",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-CLEM10",
+"title": "Clemson wins by over 9.5 points",
+"yes_sub_title": "Clemson wins by over 9.5 points",
+"strike_type": "greater",
+"floor_strike": 9.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1100",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-CLEM6",
+"title": "Clemson wins by over 5.5 points",
+"yes_sub_title": "Clemson wins by over 5.5 points",
+"strike_type": "greater",
+"floor_strike": 5.5,
+"status": "active",
+"yes_bid_dollars": "0.0500",
+"yes_ask_dollars": "0.1400",
+"yes_bid_size_fp": "121.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-CLEM2",
+"title": "Clemson wins by over 1.5 points",
+"yes_sub_title": "Clemson wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.0700",
+"yes_ask_dollars": "0.2000",
+"yes_bid_size_fp": "3220.00",
+"yes_ask_size_fp": "17.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA2",
+"title": "Virginia wins by over 1.5 points",
+"yes_sub_title": "Virginia wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.7900",
+"yes_ask_dollars": "0.8400",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "8.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA4",
+"title": "Virginia wins by over 3.5 points",
+"yes_sub_title": "Virginia wins by over 3.5 points",
+"strike_type": "greater",
+"floor_strike": 3.5,
+"status": "active",
+"yes_bid_dollars": "0.7400",
+"yes_ask_dollars": "0.7800",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "4.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA7",
+"title": "Virginia wins by over 6.5 points",
+"yes_sub_title": "Virginia wins by over 6.5 points",
+"strike_type": "greater",
+"floor_strike": 6.5,
+"status": "active",
+"yes_bid_dollars": "0.6300",
+"yes_ask_dollars": "0.6900",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "4.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA9",
+"title": "Virginia wins by over 8.5 points",
+"yes_sub_title": "Virginia wins by over 8.5 points",
+"strike_type": "greater",
+"floor_strike": 8.5,
+"status": "active",
+"yes_bid_dollars": "0.5600",
+"yes_ask_dollars": "0.6000",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA10",
+"title": "Virginia wins by over 9.5 points",
+"yes_sub_title": "Virginia wins by over 9.5 points",
+"strike_type": "greater",
+"floor_strike": 9.5,
+"status": "active",
+"yes_bid_dollars": "0.5200",
+"yes_ask_dollars": "0.5600",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA11",
+"title": "Virginia wins by over 10.5 points",
+"yes_sub_title": "Virginia wins by over 10.5 points",
+"strike_type": "greater",
+"floor_strike": 10.5,
+"status": "active",
+"yes_bid_dollars": "0.5000",
+"yes_ask_dollars": "0.5100",
+"yes_bid_size_fp": "4.00",
+"yes_ask_size_fp": "50.00",
+"volume_fp": "53.18",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA12",
+"title": "Virginia wins by over 11.5 points",
+"yes_sub_title": "Virginia wins by over 11.5 points",
+"strike_type": "greater",
+"floor_strike": 11.5,
+"status": "active",
+"yes_bid_dollars": "0.4400",
+"yes_ask_dollars": "0.4800",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA13",
+"title": "Virginia wins by over 12.5 points",
+"yes_sub_title": "Virginia wins by over 12.5 points",
+"strike_type": "greater",
+"floor_strike": 12.5,
+"status": "active",
+"yes_bid_dollars": "0.4000",
+"yes_ask_dollars": "0.4400",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA15",
+"title": "Virginia wins by over 14.5 points",
+"yes_sub_title": "Virginia wins by over 14.5 points",
+"strike_type": "greater",
+"floor_strike": 14.5,
+"status": "active",
+"yes_bid_dollars": "0.3200",
+"yes_ask_dollars": "0.3600",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA18",
+"title": "Virginia wins by over 17.5 points",
+"yes_sub_title": "Virginia wins by over 17.5 points",
+"strike_type": "greater",
+"floor_strike": 17.5,
+"status": "active",
+"yes_bid_dollars": "0.2200",
+"yes_ask_dollars": "0.2700",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA21",
+"title": "Virginia wins by over 20.5 points",
+"yes_sub_title": "Virginia wins by over 20.5 points",
+"strike_type": "greater",
+"floor_strike": 20.5,
+"status": "active",
+"yes_bid_dollars": "0.1400",
+"yes_ask_dollars": "0.2000",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA24",
+"title": "Virginia wins by over 23.5 points",
+"yes_sub_title": "Virginia wins by over 23.5 points",
+"strike_type": "greater",
+"floor_strike": 23.5,
+"status": "active",
+"yes_bid_dollars": "0.0600",
+"yes_ask_dollars": "0.1900",
+"yes_bid_size_fp": "1144.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA28",
+"title": "Virginia wins by over 27.5 points",
+"yes_sub_title": "Virginia wins by over 27.5 points",
+"strike_type": "greater",
+"floor_strike": 27.5,
+"status": "active",
+"yes_bid_dollars": "0.0400",
+"yes_ask_dollars": "0.1300",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA32",
+"title": "Virginia wins by over 31.5 points",
+"yes_sub_title": "Virginia wins by over 31.5 points",
+"strike_type": "greater",
+"floor_strike": 31.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1100",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "25.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29UVACLEM-UVA36",
+"title": "Virginia wins by over 35.5 points",
+"yes_sub_title": "Virginia wins by over 35.5 points",
+"strike_type": "greater",
+"floor_strike": 35.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.0900",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "25.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+}
+]
+},
+{
+"event_ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU",
+"title": "Syracuse vs Florida St.: Spread",
+"markets": [
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU27",
+"title": "Florida St. wins by over 26.5 points",
+"yes_sub_title": "Florida St. wins by over 26.5 points",
+"strike_type": "greater",
+"floor_strike": 26.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.1500",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "587.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU23",
+"title": "Florida St. wins by over 22.5 points",
+"yes_sub_title": "Florida St. wins by over 22.5 points",
+"strike_type": "greater",
+"floor_strike": 22.5,
+"status": "active",
+"yes_bid_dollars": "0.0100",
+"yes_ask_dollars": "0.1600",
+"yes_bid_size_fp": "1999.00",
+"yes_ask_size_fp": "577.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU19",
+"title": "Florida St. wins by over 18.5 points",
+"yes_sub_title": "Florida St. wins by over 18.5 points",
+"strike_type": "greater",
+"floor_strike": 18.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1900",
+"yes_bid_size_fp": "401.00",
+"yes_ask_size_fp": "603.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU15",
+"title": "Florida St. wins by over 14.5 points",
+"yes_sub_title": "Florida St. wins by over 14.5 points",
+"strike_type": "greater",
+"floor_strike": 14.5,
+"status": "active",
+"yes_bid_dollars": "0.0700",
+"yes_ask_dollars": "0.2200",
+"yes_bid_size_fp": "7.00",
+"yes_ask_size_fp": "54.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU12",
+"title": "Florida St. wins by over 11.5 points",
+"yes_sub_title": "Florida St. wins by over 11.5 points",
+"strike_type": "greater",
+"floor_strike": 11.5,
+"status": "active",
+"yes_bid_dollars": "0.1100",
+"yes_ask_dollars": "0.2800",
+"yes_bid_size_fp": "5.00",
+"yes_ask_size_fp": "54.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU9",
+"title": "Florida St. wins by over 8.5 points",
+"yes_sub_title": "Florida St. wins by over 8.5 points",
+"strike_type": "greater",
+"floor_strike": 8.5,
+"status": "active",
+"yes_bid_dollars": "0.1800",
+"yes_ask_dollars": "0.3400",
+"yes_bid_size_fp": "54.00",
+"yes_ask_size_fp": "78.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU6",
+"title": "Florida St. wins by over 5.5 points",
+"yes_sub_title": "Florida St. wins by over 5.5 points",
+"strike_type": "greater",
+"floor_strike": 5.5,
+"status": "active",
+"yes_bid_dollars": "0.2700",
+"yes_ask_dollars": "0.4300",
+"yes_bid_size_fp": "54.00",
+"yes_ask_size_fp": "90.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU4",
+"title": "Florida St. wins by over 3.5 points",
+"yes_sub_title": "Florida St. wins by over 3.5 points",
+"strike_type": "greater",
+"floor_strike": 3.5,
+"status": "active",
+"yes_bid_dollars": "0.3300",
+"yes_ask_dollars": "0.4400",
+"yes_bid_size_fp": "59.00",
+"yes_ask_size_fp": "6.00",
+"volume_fp": "73.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU3",
+"title": "Florida St. wins by over 2.5 points",
+"yes_sub_title": "Florida St. wins by over 2.5 points",
+"strike_type": "greater",
+"floor_strike": 2.5,
+"status": "active",
+"yes_bid_dollars": "0.3600",
+"yes_ask_dollars": "0.5200",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-FSU2",
+"title": "Florida St. wins by over 1.5 points",
+"yes_sub_title": "Florida St. wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.4200",
+"yes_ask_dollars": "0.5200",
+"yes_bid_size_fp": "12.22",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR2",
+"title": "Syracuse wins by over 1.5 points",
+"yes_sub_title": "Syracuse wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.3800",
+"yes_ask_dollars": "0.4600",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "76.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR3",
+"title": "Syracuse wins by over 2.5 points",
+"yes_sub_title": "Syracuse wins by over 2.5 points",
+"strike_type": "greater",
+"floor_strike": 2.5,
+"status": "active",
+"yes_bid_dollars": "0.3800",
+"yes_ask_dollars": "0.4200",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "11.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR5",
+"title": "Syracuse wins by over 4.5 points",
+"yes_sub_title": "Syracuse wins by over 4.5 points",
+"strike_type": "greater",
+"floor_strike": 4.5,
+"status": "active",
+"yes_bid_dollars": "0.2900",
+"yes_ask_dollars": "0.3500",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "5.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR8",
+"title": "Syracuse wins by over 7.5 points",
+"yes_sub_title": "Syracuse wins by over 7.5 points",
+"strike_type": "greater",
+"floor_strike": 7.5,
+"status": "active",
+"yes_bid_dollars": "0.1800",
+"yes_ask_dollars": "0.2700",
+"yes_bid_size_fp": "284.00",
+"yes_ask_size_fp": "76.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR11",
+"title": "Syracuse wins by over 10.5 points",
+"yes_sub_title": "Syracuse wins by over 10.5 points",
+"strike_type": "greater",
+"floor_strike": 10.5,
+"status": "active",
+"yes_bid_dollars": "0.1100",
+"yes_ask_dollars": "0.2000",
+"yes_bid_size_fp": "209.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR14",
+"title": "Syracuse wins by over 13.5 points",
+"yes_sub_title": "Syracuse wins by over 13.5 points",
+"strike_type": "greater",
+"floor_strike": 13.5,
+"status": "active",
+"yes_bid_dollars": "0.0700",
+"yes_ask_dollars": "0.1600",
+"yes_bid_size_fp": "6.00",
+"yes_ask_size_fp": "76.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR18",
+"title": "Syracuse wins by over 17.5 points",
+"yes_sub_title": "Syracuse wins by over 17.5 points",
+"strike_type": "greater",
+"floor_strike": 17.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1200",
+"yes_bid_size_fp": "301.00",
+"yes_ask_size_fp": "76.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR22",
+"title": "Syracuse wins by over 21.5 points",
+"yes_sub_title": "Syracuse wins by over 21.5 points",
+"strike_type": "greater",
+"floor_strike": 21.5,
+"status": "active",
+"yes_bid_dollars": "0.0100",
+"yes_ask_dollars": "0.0900",
+"yes_bid_size_fp": "1999.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SYRFSU-SYR26",
+"title": "Syracuse wins by over 25.5 points",
+"yes_sub_title": "Syracuse wins by over 25.5 points",
+"strike_type": "greater",
+"floor_strike": 25.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.0800",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "76.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+}
+]
+},
+{
+"event_ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA",
+"title": "NC St. vs Miami (FL): Spread",
+"markets": [
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA36",
+"title": "Miami (FL) wins by over 35.5 points",
+"yes_sub_title": "Miami (FL) wins by over 35.5 points",
+"strike_type": "greater",
+"floor_strike": 35.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.0900",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "25.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA32",
+"title": "Miami (FL) wins by over 31.5 points",
+"yes_sub_title": "Miami (FL) wins by over 31.5 points",
+"strike_type": "greater",
+"floor_strike": 31.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1100",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA28",
+"title": "Miami (FL) wins by over 27.5 points",
+"yes_sub_title": "Miami (FL) wins by over 27.5 points",
+"strike_type": "greater",
+"floor_strike": 27.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1500",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "101.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA24",
+"title": "Miami (FL) wins by over 23.5 points",
+"yes_sub_title": "Miami (FL) wins by over 23.5 points",
+"strike_type": "greater",
+"floor_strike": 23.5,
+"status": "active",
+"yes_bid_dollars": "0.0800",
+"yes_ask_dollars": "0.2000",
+"yes_bid_size_fp": "7.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA21",
+"title": "Miami (FL) wins by over 20.5 points",
+"yes_sub_title": "Miami (FL) wins by over 20.5 points",
+"strike_type": "greater",
+"floor_strike": 20.5,
+"status": "active",
+"yes_bid_dollars": "0.1300",
+"yes_ask_dollars": "0.2600",
+"yes_bid_size_fp": "4.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA18",
+"title": "Miami (FL) wins by over 17.5 points",
+"yes_sub_title": "Miami (FL) wins by over 17.5 points",
+"strike_type": "greater",
+"floor_strike": 17.5,
+"status": "active",
+"yes_bid_dollars": "0.2100",
+"yes_ask_dollars": "0.3400",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA15",
+"title": "Miami (FL) wins by over 14.5 points",
+"yes_sub_title": "Miami (FL) wins by over 14.5 points",
+"strike_type": "greater",
+"floor_strike": 14.5,
+"status": "active",
+"yes_bid_dollars": "0.3000",
+"yes_ask_dollars": "0.4300",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA13",
+"title": "Miami (FL) wins by over 12.5 points",
+"yes_sub_title": "Miami (FL) wins by over 12.5 points",
+"strike_type": "greater",
+"floor_strike": 12.5,
+"status": "active",
+"yes_bid_dollars": "0.3700",
+"yes_ask_dollars": "0.4800",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA12",
+"title": "Miami (FL) wins by over 11.5 points",
+"yes_sub_title": "Miami (FL) wins by over 11.5 points",
+"strike_type": "greater",
+"floor_strike": 11.5,
+"status": "active",
+"yes_bid_dollars": "0.4000",
+"yes_ask_dollars": "0.5100",
+"yes_bid_size_fp": "27.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA11",
+"title": "Miami (FL) wins by over 10.5 points",
+"yes_sub_title": "Miami (FL) wins by over 10.5 points",
+"strike_type": "greater",
+"floor_strike": 10.5,
+"status": "active",
+"yes_bid_dollars": "0.4200",
+"yes_ask_dollars": "0.5200",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA10",
+"title": "Miami (FL) wins by over 9.5 points",
+"yes_sub_title": "Miami (FL) wins by over 9.5 points",
+"strike_type": "greater",
+"floor_strike": 9.5,
+"status": "active",
+"yes_bid_dollars": "0.4700",
+"yes_ask_dollars": "0.5400",
+"yes_bid_size_fp": "27.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA9",
+"title": "Miami (FL) wins by over 8.5 points",
+"yes_sub_title": "Miami (FL) wins by over 8.5 points",
+"strike_type": "greater",
+"floor_strike": 8.5,
+"status": "active",
+"yes_bid_dollars": "0.5200",
+"yes_ask_dollars": "0.6400",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA7",
+"title": "Miami (FL) wins by over 6.5 points",
+"yes_sub_title": "Miami (FL) wins by over 6.5 points",
+"strike_type": "greater",
+"floor_strike": 6.5,
+"status": "active",
+"yes_bid_dollars": "0.5800",
+"yes_ask_dollars": "0.7000",
+"yes_bid_size_fp": "26.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA4",
+"title": "Miami (FL) wins by over 3.5 points",
+"yes_sub_title": "Miami (FL) wins by over 3.5 points",
+"strike_type": "greater",
+"floor_strike": 3.5,
+"status": "active",
+"yes_bid_dollars": "0.6800",
+"yes_ask_dollars": "0.7900",
+"yes_bid_size_fp": "26.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-MIA2",
+"title": "Miami (FL) wins by over 1.5 points",
+"yes_sub_title": "Miami (FL) wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.7400",
+"yes_ask_dollars": "0.8100",
+"yes_bid_size_fp": "26.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-NCST2",
+"title": "NC St. wins by over 1.5 points",
+"yes_sub_title": "NC St. wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.0900",
+"yes_ask_dollars": "0.2200",
+"yes_bid_size_fp": "5.00",
+"yes_ask_size_fp": "147.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-NCST6",
+"title": "NC St. wins by over 5.5 points",
+"yes_sub_title": "NC St. wins by over 5.5 points",
+"strike_type": "greater",
+"floor_strike": 5.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1500",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-NCST10",
+"title": "NC St. wins by over 9.5 points",
+"yes_sub_title": "NC St. wins by over 9.5 points",
+"strike_type": "greater",
+"floor_strike": 9.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1100",
+"yes_bid_size_fp": "101.00",
+"yes_ask_size_fp": "26.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29NCSTMIA-NCST14",
+"title": "NC St. wins by over 13.5 points",
+"yes_sub_title": "NC St. wins by over 13.5 points",
+"strike_type": "greater",
+"floor_strike": 13.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.0900",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "25.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+}
+]
+},
+{
+"event_ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA",
+"title": "San Diego St. vs UCLA: Spread",
+"markets": [
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA35",
+"title": "UCLA wins by over 34.5 points",
+"yes_sub_title": "UCLA wins by over 34.5 points",
+"strike_type": "greater",
+"floor_strike": 34.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.1400",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "53.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA31",
+"title": "UCLA wins by over 30.5 points",
+"yes_sub_title": "UCLA wins by over 30.5 points",
+"strike_type": "greater",
+"floor_strike": 30.5,
+"status": "active",
+"yes_bid_dollars": "0.0100",
+"yes_ask_dollars": "0.1400",
+"yes_bid_size_fp": "1998.00",
+"yes_ask_size_fp": "53.01",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA27",
+"title": "UCLA wins by over 26.5 points",
+"yes_sub_title": "UCLA wins by over 26.5 points",
+"strike_type": "greater",
+"floor_strike": 26.5,
+"status": "active",
+"yes_bid_dollars": "0.0300",
+"yes_ask_dollars": "0.1700",
+"yes_bid_size_fp": "400.00",
+"yes_ask_size_fp": "53.01",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA23",
+"title": "UCLA wins by over 22.5 points",
+"yes_sub_title": "UCLA wins by over 22.5 points",
+"strike_type": "greater",
+"floor_strike": 22.5,
+"status": "active",
+"yes_bid_dollars": "0.0800",
+"yes_ask_dollars": "0.2200",
+"yes_bid_size_fp": "10.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA20",
+"title": "UCLA wins by over 19.5 points",
+"yes_sub_title": "UCLA wins by over 19.5 points",
+"strike_type": "greater",
+"floor_strike": 19.5,
+"status": "active",
+"yes_bid_dollars": "0.1400",
+"yes_ask_dollars": "0.2500",
+"yes_bid_size_fp": "6.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA17",
+"title": "UCLA wins by over 16.5 points",
+"yes_sub_title": "UCLA wins by over 16.5 points",
+"strike_type": "greater",
+"floor_strike": 16.5,
+"status": "active",
+"yes_bid_dollars": "0.2300",
+"yes_ask_dollars": "0.3600",
+"yes_bid_size_fp": "3.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA14",
+"title": "UCLA wins by over 13.5 points",
+"yes_sub_title": "UCLA wins by over 13.5 points",
+"strike_type": "greater",
+"floor_strike": 13.5,
+"status": "active",
+"yes_bid_dollars": "0.3300",
+"yes_ask_dollars": "0.4400",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA12",
+"title": "UCLA wins by over 11.5 points",
+"yes_sub_title": "UCLA wins by over 11.5 points",
+"strike_type": "greater",
+"floor_strike": 11.5,
+"status": "active",
+"yes_bid_dollars": "0.4000",
+"yes_ask_dollars": "0.4800",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA11",
+"title": "UCLA wins by over 10.5 points",
+"yes_sub_title": "UCLA wins by over 10.5 points",
+"strike_type": "greater",
+"floor_strike": 10.5,
+"status": "active",
+"yes_bid_dollars": "0.4400",
+"yes_ask_dollars": "0.5400",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA10",
+"title": "UCLA wins by over 9.5 points",
+"yes_sub_title": "UCLA wins by over 9.5 points",
+"strike_type": "greater",
+"floor_strike": 9.5,
+"status": "active",
+"yes_bid_dollars": "0.4800",
+"yes_ask_dollars": "0.5400",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA9",
+"title": "UCLA wins by over 8.5 points",
+"yes_sub_title": "UCLA wins by over 8.5 points",
+"strike_type": "greater",
+"floor_strike": 8.5,
+"status": "active",
+"yes_bid_dollars": "0.4600",
+"yes_ask_dollars": "0.5700",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA8",
+"title": "UCLA wins by over 7.5 points",
+"yes_sub_title": "UCLA wins by over 7.5 points",
+"strike_type": "greater",
+"floor_strike": 7.5,
+"status": "active",
+"yes_bid_dollars": "0.5200",
+"yes_ask_dollars": "0.6400",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA6",
+"title": "UCLA wins by over 5.5 points",
+"yes_sub_title": "UCLA wins by over 5.5 points",
+"strike_type": "greater",
+"floor_strike": 5.5,
+"status": "active",
+"yes_bid_dollars": "0.5600",
+"yes_ask_dollars": "0.6900",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-UCLA3",
+"title": "UCLA wins by over 2.5 points",
+"yes_sub_title": "UCLA wins by over 2.5 points",
+"strike_type": "greater",
+"floor_strike": 2.5,
+"status": "active",
+"yes_bid_dollars": "0.6700",
+"yes_ask_dollars": "0.7700",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-SDSU2",
+"title": "San Diego St. wins by over 1.5 points",
+"yes_sub_title": "San Diego St. wins by over 1.5 points",
+"strike_type": "greater",
+"floor_strike": 1.5,
+"status": "active",
+"yes_bid_dollars": "0.1100",
+"yes_ask_dollars": "0.2000",
+"yes_bid_size_fp": "8.00",
+"yes_ask_size_fp": "32.00",
+"volume_fp": "65.23",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-SDSU5",
+"title": "San Diego St. wins by over 4.5 points",
+"yes_sub_title": "San Diego St. wins by over 4.5 points",
+"strike_type": "greater",
+"floor_strike": 4.5,
+"status": "active",
+"yes_bid_dollars": "0.0600",
+"yes_ask_dollars": "0.1400",
+"yes_bid_size_fp": "315.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-SDSU9",
+"title": "San Diego St. wins by over 8.5 points",
+"yes_sub_title": "San Diego St. wins by over 8.5 points",
+"strike_type": "greater",
+"floor_strike": 8.5,
+"status": "active",
+"yes_bid_dollars": "0.0300",
+"yes_ask_dollars": "0.1100",
+"yes_bid_size_fp": "400.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-SDSU13",
+"title": "San Diego St. wins by over 12.5 points",
+"yes_sub_title": "San Diego St. wins by over 12.5 points",
+"strike_type": "greater",
+"floor_strike": 12.5,
+"status": "active",
+"yes_bid_dollars": "0.0100",
+"yes_ask_dollars": "0.0900",
+"yes_bid_size_fp": "1998.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBSPREAD-26DEC29SDSUUCLA-SDSU17",
+"title": "San Diego St. wins by over 16.5 points",
+"yes_sub_title": "San Diego St. wins by over 16.5 points",
+"strike_type": "greater",
+"floor_strike": 16.5,
+"status": "active",
+"yes_bid_dollars": "0.0000",
+"yes_ask_dollars": "0.0800",
+"yes_bid_size_fp": "0.00",
+"yes_ask_size_fp": "75.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+}
+]
+}
+],
+"KXNCAAMBTOTAL": [
+{
+"event_ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM",
+"title": "Virginia vs Clemson: Point Total",
+"markets": [
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-116",
+"title": "Full Game: Over 115.5 points scored",
+"yes_sub_title": "Over 115.5 points",
+"strike_type": "greater",
+"floor_strike": 115.5,
+"status": "active",
+"yes_bid_dollars": "0.8700",
+"yes_ask_dollars": "0.9700",
+"yes_bid_size_fp": "830.00",
+"yes_ask_size_fp": "401.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-120",
+"title": "Full Game: Over 119.5 points scored",
+"yes_sub_title": "Over 119.5 points",
+"strike_type": "greater",
+"floor_strike": 119.5,
+"status": "active",
+"yes_bid_dollars": "0.8500",
+"yes_ask_dollars": "0.9500",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "421.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-124",
+"title": "Full Game: Over 123.5 points scored",
+"yes_sub_title": "Over 123.5 points",
+"strike_type": "greater",
+"floor_strike": 123.5,
+"status": "active",
+"yes_bid_dollars": "0.7900",
+"yes_ask_dollars": "0.9100",
+"yes_bid_size_fp": "7.00",
+"yes_ask_size_fp": "11.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-128",
+"title": "Full Game: Over 127.5 points scored",
+"yes_sub_title": "Over 127.5 points",
+"strike_type": "greater",
+"floor_strike": 127.5,
+"status": "active",
+"yes_bid_dollars": "0.7500",
+"yes_ask_dollars": "0.8300",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "6.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-131",
+"title": "Full Game: Over 130.5 points scored",
+"yes_sub_title": "Over 130.5 points",
+"strike_type": "greater",
+"floor_strike": 130.5,
+"status": "active",
+"yes_bid_dollars": "0.7100",
+"yes_ask_dollars": "0.7500",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "4.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-134",
+"title": "Full Game: Over 133.5 points scored",
+"yes_sub_title": "Over 133.5 points",
+"strike_type": "greater",
+"floor_strike": 133.5,
+"status": "active",
+"yes_bid_dollars": "0.6400",
+"yes_ask_dollars": "0.6800",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-137",
+"title": "Full Game: Over 136.5 points scored",
+"yes_sub_title": "Over 136.5 points",
+"strike_type": "greater",
+"floor_strike": 136.5,
+"status": "active",
+"yes_bid_dollars": "0.5600",
+"yes_ask_dollars": "0.6200",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-139",
+"title": "Full Game: Over 138.5 points scored",
+"yes_sub_title": "Over 138.5 points",
+"strike_type": "greater",
+"floor_strike": 138.5,
+"status": "active",
+"yes_bid_dollars": "0.5200",
+"yes_ask_dollars": "0.5700",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-140",
+"title": "Full Game: Over 139.5 points scored",
+"yes_sub_title": "Over 139.5 points",
+"strike_type": "greater",
+"floor_strike": 139.5,
+"status": "active",
+"yes_bid_dollars": "0.5000",
+"yes_ask_dollars": "0.5400",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-141",
+"title": "Full Game: Over 140.5 points scored",
+"yes_sub_title": "Over 140.5 points",
+"strike_type": "greater",
+"floor_strike": 140.5,
+"status": "active",
+"yes_bid_dollars": "0.5100",
+"yes_ask_dollars": "0.5200",
+"yes_bid_size_fp": "8.40",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "48.47",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-142",
+"title": "Full Game: Over 141.5 points scored",
+"yes_sub_title": "Over 141.5 points",
+"strike_type": "greater",
+"floor_strike": 141.5,
+"status": "active",
+"yes_bid_dollars": "0.4400",
+"yes_ask_dollars": "0.4900",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-143",
+"title": "Full Game: Over 142.5 points scored",
+"yes_sub_title": "Over 142.5 points",
+"strike_type": "greater",
+"floor_strike": 142.5,
+"status": "active",
+"yes_bid_dollars": "0.4200",
+"yes_ask_dollars": "0.4600",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-145",
+"title": "Full Game: Over 144.5 points scored",
+"yes_sub_title": "Over 144.5 points",
+"strike_type": "greater",
+"floor_strike": 144.5,
+"status": "active",
+"yes_bid_dollars": "0.3700",
+"yes_ask_dollars": "0.4100",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-148",
+"title": "Full Game: Over 147.5 points scored",
+"yes_sub_title": "Over 147.5 points",
+"strike_type": "greater",
+"floor_strike": 147.5,
+"status": "active",
+"yes_bid_dollars": "0.3000",
+"yes_ask_dollars": "0.3500",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-151",
+"title": "Full Game: Over 150.5 points scored",
+"yes_sub_title": "Over 150.5 points",
+"strike_type": "greater",
+"floor_strike": 150.5,
+"status": "active",
+"yes_bid_dollars": "0.2300",
+"yes_ask_dollars": "0.2900",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-154",
+"title": "Full Game: Over 153.5 points scored",
+"yes_sub_title": "Over 153.5 points",
+"strike_type": "greater",
+"floor_strike": 153.5,
+"status": "active",
+"yes_bid_dollars": "0.1400",
+"yes_ask_dollars": "0.2300",
+"yes_bid_size_fp": "6.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-158",
+"title": "Full Game: Over 157.5 points scored",
+"yes_sub_title": "Over 157.5 points",
+"strike_type": "greater",
+"floor_strike": 157.5,
+"status": "active",
+"yes_bid_dollars": "0.1000",
+"yes_ask_dollars": "0.1700",
+"yes_bid_size_fp": "10.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-162",
+"title": "Full Game: Over 161.5 points scored",
+"yes_sub_title": "Over 161.5 points",
+"strike_type": "greater",
+"floor_strike": 161.5,
+"status": "active",
+"yes_bid_dollars": "0.0600",
+"yes_ask_dollars": "0.1500",
+"yes_bid_size_fp": "201.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29UVACLEM-166",
+"title": "Full Game: Over 165.5 points scored",
+"yes_sub_title": "Over 165.5 points",
+"strike_type": "greater",
+"floor_strike": 165.5,
+"status": "active",
+"yes_bid_dollars": "0.0400",
+"yes_ask_dollars": "0.1200",
+"yes_bid_size_fp": "401.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-29T20:00:00Z"
+}
+]
+},
+{
+"event_ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU",
+"title": "Syracuse vs Florida St.: Point Total",
+"markets": [
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-136",
+"title": "Full Game: Over 135.5 points scored",
+"yes_sub_title": "Over 135.5 points",
+"strike_type": "greater",
+"floor_strike": 135.5,
+"status": "active",
+"yes_bid_dollars": "0.8400",
+"yes_ask_dollars": "0.9800",
+"yes_bid_size_fp": "822.00",
+"yes_ask_size_fp": "401.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-140",
+"title": "Full Game: Over 139.5 points scored",
+"yes_sub_title": "Over 139.5 points",
+"strike_type": "greater",
+"floor_strike": 139.5,
+"status": "active",
+"yes_bid_dollars": "0.8000",
+"yes_ask_dollars": "0.9400",
+"yes_bid_size_fp": "837.00",
+"yes_ask_size_fp": "9.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-144",
+"title": "Full Game: Over 143.5 points scored",
+"yes_sub_title": "Over 143.5 points",
+"strike_type": "greater",
+"floor_strike": 143.5,
+"status": "active",
+"yes_bid_dollars": "0.7400",
+"yes_ask_dollars": "0.8200",
+"yes_bid_size_fp": "855.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-148",
+"title": "Full Game: Over 147.5 points scored",
+"yes_sub_title": "Over 147.5 points",
+"strike_type": "greater",
+"floor_strike": 147.5,
+"status": "active",
+"yes_bid_dollars": "0.6900",
+"yes_ask_dollars": "0.8000",
+"yes_bid_size_fp": "3.24",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-151",
+"title": "Full Game: Over 150.5 points scored",
+"yes_sub_title": "Over 150.5 points",
+"strike_type": "greater",
+"floor_strike": 150.5,
+"status": "active",
+"yes_bid_dollars": "0.6000",
+"yes_ask_dollars": "0.7400",
+"yes_bid_size_fp": "814.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-154",
+"title": "Full Game: Over 153.5 points scored",
+"yes_sub_title": "Over 153.5 points",
+"strike_type": "greater",
+"floor_strike": 153.5,
+"status": "active",
+"yes_bid_dollars": "0.5800",
+"yes_ask_dollars": "0.7000",
+"yes_bid_size_fp": "88.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-157",
+"title": "Full Game: Over 156.5 points scored",
+"yes_sub_title": "Over 156.5 points",
+"strike_type": "greater",
+"floor_strike": 156.5,
+"status": "active",
+"yes_bid_dollars": "0.4800",
+"yes_ask_dollars": "0.6600",
+"yes_bid_size_fp": "106.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-159",
+"title": "Full Game: Over 158.5 points scored",
+"yes_sub_title": "Over 158.5 points",
+"strike_type": "greater",
+"floor_strike": 158.5,
+"status": "active",
+"yes_bid_dollars": "0.4600",
+"yes_ask_dollars": "0.6100",
+"yes_bid_size_fp": "111.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-160",
+"title": "Full Game: Over 159.5 points scored",
+"yes_sub_title": "Over 159.5 points",
+"strike_type": "greater",
+"floor_strike": 159.5,
+"status": "active",
+"yes_bid_dollars": "0.4700",
+"yes_ask_dollars": "0.5400",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "102.00",
+"volume_fp": "28.20",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-161",
+"title": "Full Game: Over 160.5 points scored",
+"yes_sub_title": "Over 160.5 points",
+"strike_type": "greater",
+"floor_strike": 160.5,
+"status": "active",
+"yes_bid_dollars": "0.4500",
+"yes_ask_dollars": "0.4600",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "33.93",
+"volume_fp": "1005.68",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-162",
+"title": "Full Game: Over 161.5 points scored",
+"yes_sub_title": "Over 161.5 points",
+"strike_type": "greater",
+"floor_strike": 161.5,
+"status": "active",
+"yes_bid_dollars": "0.3700",
+"yes_ask_dollars": "0.4700",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-163",
+"title": "Full Game: Over 162.5 points scored",
+"yes_sub_title": "Over 162.5 points",
+"strike_type": "greater",
+"floor_strike": 162.5,
+"status": "active",
+"yes_bid_dollars": "0.3500",
+"yes_ask_dollars": "0.4800",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "36.24",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-165",
+"title": "Full Game: Over 164.5 points scored",
+"yes_sub_title": "Over 164.5 points",
+"strike_type": "greater",
+"floor_strike": 164.5,
+"status": "active",
+"yes_bid_dollars": "0.3300",
+"yes_ask_dollars": "0.4000",
+"yes_bid_size_fp": "4.00",
+"yes_ask_size_fp": "51.00",
+"volume_fp": "1.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-168",
+"title": "Full Game: Over 167.5 points scored",
+"yes_sub_title": "Over 167.5 points",
+"strike_type": "greater",
+"floor_strike": 167.5,
+"status": "active",
+"yes_bid_dollars": "0.2600",
+"yes_ask_dollars": "0.4000",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "52.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-171",
+"title": "Full Game: Over 170.5 points scored",
+"yes_sub_title": "Over 170.5 points",
+"strike_type": "greater",
+"floor_strike": 170.5,
+"status": "active",
+"yes_bid_dollars": "0.1900",
+"yes_ask_dollars": "0.3500",
+"yes_bid_size_fp": "3.00",
+"yes_ask_size_fp": "812.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-174",
+"title": "Full Game: Over 173.5 points scored",
+"yes_sub_title": "Over 173.5 points",
+"strike_type": "greater",
+"floor_strike": 173.5,
+"status": "active",
+"yes_bid_dollars": "0.1500",
+"yes_ask_dollars": "0.2900",
+"yes_bid_size_fp": "4.00",
+"yes_ask_size_fp": "817.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-178",
+"title": "Full Game: Over 177.5 points scored",
+"yes_sub_title": "Over 177.5 points",
+"strike_type": "greater",
+"floor_strike": 177.5,
+"status": "active",
+"yes_bid_dollars": "0.0900",
+"yes_ask_dollars": "0.1700",
+"yes_bid_size_fp": "206.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-182",
+"title": "Full Game: Over 181.5 points scored",
+"yes_sub_title": "Over 181.5 points",
+"strike_type": "greater",
+"floor_strike": 181.5,
+"status": "active",
+"yes_bid_dollars": "0.0300",
+"yes_ask_dollars": "0.1700",
+"yes_bid_size_fp": "401.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SYRFSU-186",
+"title": "Full Game: Over 185.5 points scored",
+"yes_sub_title": "Over 185.5 points",
+"strike_type": "greater",
+"floor_strike": 185.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1400",
+"yes_bid_size_fp": "401.00",
+"yes_ask_size_fp": "887.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T02:00:00Z"
+}
+]
+},
+{
+"event_ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA",
+"title": "NC St. vs Miami (FL): Point Total",
+"markets": [
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-132",
+"title": "Full Game: Over 131.5 points scored",
+"yes_sub_title": "Over 131.5 points",
+"strike_type": "greater",
+"floor_strike": 131.5,
+"status": "active",
+"yes_bid_dollars": "0.8500",
+"yes_ask_dollars": "0.9900",
+"yes_bid_size_fp": "865.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-136",
+"title": "Full Game: Over 135.5 points scored",
+"yes_sub_title": "Over 135.5 points",
+"strike_type": "greater",
+"floor_strike": 135.5,
+"status": "active",
+"yes_bid_dollars": "0.8000",
+"yes_ask_dollars": "0.9500",
+"yes_bid_size_fp": "2224.00",
+"yes_ask_size_fp": "11.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-140",
+"title": "Full Game: Over 139.5 points scored",
+"yes_sub_title": "Over 139.5 points",
+"strike_type": "greater",
+"floor_strike": 139.5,
+"status": "active",
+"yes_bid_dollars": "0.7600",
+"yes_ask_dollars": "0.9000",
+"yes_bid_size_fp": "864.00",
+"yes_ask_size_fp": "6.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-144",
+"title": "Full Game: Over 143.5 points scored",
+"yes_sub_title": "Over 143.5 points",
+"strike_type": "greater",
+"floor_strike": 143.5,
+"status": "active",
+"yes_bid_dollars": "0.7000",
+"yes_ask_dollars": "0.8300",
+"yes_bid_size_fp": "3.28",
+"yes_ask_size_fp": "4.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-147",
+"title": "Full Game: Over 146.5 points scored",
+"yes_sub_title": "Over 146.5 points",
+"strike_type": "greater",
+"floor_strike": 146.5,
+"status": "active",
+"yes_bid_dollars": "0.6300",
+"yes_ask_dollars": "0.7800",
+"yes_bid_size_fp": "836.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-150",
+"title": "Full Game: Over 149.5 points scored",
+"yes_sub_title": "Over 149.5 points",
+"strike_type": "greater",
+"floor_strike": 149.5,
+"status": "active",
+"yes_bid_dollars": "0.5700",
+"yes_ask_dollars": "0.7300",
+"yes_bid_size_fp": "3.28",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-153",
+"title": "Full Game: Over 152.5 points scored",
+"yes_sub_title": "Over 152.5 points",
+"strike_type": "greater",
+"floor_strike": 152.5,
+"status": "active",
+"yes_bid_dollars": "0.5200",
+"yes_ask_dollars": "0.6500",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-155",
+"title": "Full Game: Over 154.5 points scored",
+"yes_sub_title": "Over 154.5 points",
+"strike_type": "greater",
+"floor_strike": 154.5,
+"status": "active",
+"yes_bid_dollars": "0.4700",
+"yes_ask_dollars": "0.6200",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-156",
+"title": "Full Game: Over 155.5 points scored",
+"yes_sub_title": "Over 155.5 points",
+"strike_type": "greater",
+"floor_strike": 155.5,
+"status": "active",
+"yes_bid_dollars": "0.4700",
+"yes_ask_dollars": "0.5900",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-157",
+"title": "Full Game: Over 156.5 points scored",
+"yes_sub_title": "Over 156.5 points",
+"strike_type": "greater",
+"floor_strike": 156.5,
+"status": "active",
+"yes_bid_dollars": "0.4200",
+"yes_ask_dollars": "0.5700",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-158",
+"title": "Full Game: Over 157.5 points scored",
+"yes_sub_title": "Over 157.5 points",
+"strike_type": "greater",
+"floor_strike": 157.5,
+"status": "active",
+"yes_bid_dollars": "0.4200",
+"yes_ask_dollars": "0.5500",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "35.00",
+"volume_fp": "1.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-159",
+"title": "Full Game: Over 158.5 points scored",
+"yes_sub_title": "Over 158.5 points",
+"strike_type": "greater",
+"floor_strike": 158.5,
+"status": "active",
+"yes_bid_dollars": "0.3600",
+"yes_ask_dollars": "0.4700",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-161",
+"title": "Full Game: Over 160.5 points scored",
+"yes_sub_title": "Over 160.5 points",
+"strike_type": "greater",
+"floor_strike": 160.5,
+"status": "active",
+"yes_bid_dollars": "0.3100",
+"yes_ask_dollars": "0.4700",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-164",
+"title": "Full Game: Over 163.5 points scored",
+"yes_sub_title": "Over 163.5 points",
+"strike_type": "greater",
+"floor_strike": 163.5,
+"status": "active",
+"yes_bid_dollars": "0.2600",
+"yes_ask_dollars": "0.4200",
+"yes_bid_size_fp": "3.00",
+"yes_ask_size_fp": "810.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-167",
+"title": "Full Game: Over 166.5 points scored",
+"yes_sub_title": "Over 166.5 points",
+"strike_type": "greater",
+"floor_strike": 166.5,
+"status": "active",
+"yes_bid_dollars": "0.1900",
+"yes_ask_dollars": "0.3500",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "816.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-170",
+"title": "Full Game: Over 169.5 points scored",
+"yes_sub_title": "Over 169.5 points",
+"strike_type": "greater",
+"floor_strike": 169.5,
+"status": "active",
+"yes_bid_dollars": "0.1300",
+"yes_ask_dollars": "0.3000",
+"yes_bid_size_fp": "869.00",
+"yes_ask_size_fp": "2208.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-174",
+"title": "Full Game: Over 173.5 points scored",
+"yes_sub_title": "Over 173.5 points",
+"strike_type": "greater",
+"floor_strike": 173.5,
+"status": "active",
+"yes_bid_dollars": "0.0800",
+"yes_ask_dollars": "0.2200",
+"yes_bid_size_fp": "6.00",
+"yes_ask_size_fp": "875.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-178",
+"title": "Full Game: Over 177.5 points scored",
+"yes_sub_title": "Over 177.5 points",
+"strike_type": "greater",
+"floor_strike": 177.5,
+"status": "active",
+"yes_bid_dollars": "0.0200",
+"yes_ask_dollars": "0.1900",
+"yes_bid_size_fp": "816.00",
+"yes_ask_size_fp": "2178.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29NCSTMIA-182",
+"title": "Full Game: Over 181.5 points scored",
+"yes_sub_title": "Over 181.5 points",
+"strike_type": "greater",
+"floor_strike": 181.5,
+"status": "active",
+"yes_bid_dollars": "0.0100",
+"yes_ask_dollars": "0.1500",
+"yes_bid_size_fp": "31.00",
+"yes_ask_size_fp": "821.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T04:00:00Z"
+}
+]
+},
+{
+"event_ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA",
+"title": "San Diego St. vs UCLA: Point Total",
+"markets": [
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-124",
+"title": "Full Game: Over 123.5 points scored",
+"yes_sub_title": "Over 123.5 points",
+"strike_type": "greater",
+"floor_strike": 123.5,
+"status": "active",
+"yes_bid_dollars": "0.8700",
+"yes_ask_dollars": "0.9900",
+"yes_bid_size_fp": "60.01",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-128",
+"title": "Full Game: Over 127.5 points scored",
+"yes_sub_title": "Over 127.5 points",
+"strike_type": "greater",
+"floor_strike": 127.5,
+"status": "active",
+"yes_bid_dollars": "0.8300",
+"yes_ask_dollars": "0.9500",
+"yes_bid_size_fp": "61.00",
+"yes_ask_size_fp": "15.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-132",
+"title": "Full Game: Over 131.5 points scored",
+"yes_sub_title": "Over 131.5 points",
+"strike_type": "greater",
+"floor_strike": 131.5,
+"status": "active",
+"yes_bid_dollars": "0.7800",
+"yes_ask_dollars": "0.8900",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "8.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-136",
+"title": "Full Game: Over 135.5 points scored",
+"yes_sub_title": "Over 135.5 points",
+"strike_type": "greater",
+"floor_strike": 135.5,
+"status": "active",
+"yes_bid_dollars": "0.7100",
+"yes_ask_dollars": "0.8300",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "5.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-139",
+"title": "Full Game: Over 138.5 points scored",
+"yes_sub_title": "Over 138.5 points",
+"strike_type": "greater",
+"floor_strike": 138.5,
+"status": "active",
+"yes_bid_dollars": "0.6500",
+"yes_ask_dollars": "0.7600",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "3.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-142",
+"title": "Full Game: Over 141.5 points scored",
+"yes_sub_title": "Over 141.5 points",
+"strike_type": "greater",
+"floor_strike": 141.5,
+"status": "active",
+"yes_bid_dollars": "0.6000",
+"yes_ask_dollars": "0.7000",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-145",
+"title": "Full Game: Over 144.5 points scored",
+"yes_sub_title": "Over 144.5 points",
+"strike_type": "greater",
+"floor_strike": 144.5,
+"status": "active",
+"yes_bid_dollars": "0.5100",
+"yes_ask_dollars": "0.6300",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-147",
+"title": "Full Game: Over 146.5 points scored",
+"yes_sub_title": "Over 146.5 points",
+"strike_type": "greater",
+"floor_strike": 146.5,
+"status": "active",
+"yes_bid_dollars": "0.4600",
+"yes_ask_dollars": "0.5800",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-148",
+"title": "Full Game: Over 147.5 points scored",
+"yes_sub_title": "Over 147.5 points",
+"strike_type": "greater",
+"floor_strike": 147.5,
+"status": "active",
+"yes_bid_dollars": "0.4400",
+"yes_ask_dollars": "0.5600",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-149",
+"title": "Full Game: Over 148.5 points scored",
+"yes_sub_title": "Over 148.5 points",
+"strike_type": "greater",
+"floor_strike": 148.5,
+"status": "active",
+"yes_bid_dollars": "0.4700",
+"yes_ask_dollars": "0.5400",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-150",
+"title": "Full Game: Over 149.5 points scored",
+"yes_sub_title": "Over 149.5 points",
+"strike_type": "greater",
+"floor_strike": 149.5,
+"status": "active",
+"yes_bid_dollars": "0.4100",
+"yes_ask_dollars": "0.5000",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-151",
+"title": "Full Game: Over 150.5 points scored",
+"yes_sub_title": "Over 150.5 points",
+"strike_type": "greater",
+"floor_strike": 150.5,
+"status": "active",
+"yes_bid_dollars": "0.3800",
+"yes_ask_dollars": "0.4800",
+"yes_bid_size_fp": "3.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-153",
+"title": "Full Game: Over 152.5 points scored",
+"yes_sub_title": "Over 152.5 points",
+"strike_type": "greater",
+"floor_strike": 152.5,
+"status": "active",
+"yes_bid_dollars": "0.3400",
+"yes_ask_dollars": "0.4300",
+"yes_bid_size_fp": "2.00",
+"yes_ask_size_fp": "2.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-156",
+"title": "Full Game: Over 155.5 points scored",
+"yes_sub_title": "Over 155.5 points",
+"strike_type": "greater",
+"floor_strike": 155.5,
+"status": "active",
+"yes_bid_dollars": "0.2600",
+"yes_ask_dollars": "0.3600",
+"yes_bid_size_fp": "1.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-159",
+"title": "Full Game: Over 158.5 points scored",
+"yes_sub_title": "Over 158.5 points",
+"strike_type": "greater",
+"floor_strike": 158.5,
+"status": "active",
+"yes_bid_dollars": "0.2300",
+"yes_ask_dollars": "0.3000",
+"yes_bid_size_fp": "3.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-162",
+"title": "Full Game: Over 161.5 points scored",
+"yes_sub_title": "Over 161.5 points",
+"strike_type": "greater",
+"floor_strike": 161.5,
+"status": "active",
+"yes_bid_dollars": "0.1400",
+"yes_ask_dollars": "0.2500",
+"yes_bid_size_fp": "256.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-166",
+"title": "Full Game: Over 165.5 points scored",
+"yes_sub_title": "Over 165.5 points",
+"strike_type": "greater",
+"floor_strike": 165.5,
+"status": "active",
+"yes_bid_dollars": "0.1000",
+"yes_ask_dollars": "0.2000",
+"yes_bid_size_fp": "9.00",
+"yes_ask_size_fp": "61.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-170",
+"title": "Full Game: Over 169.5 points scored",
+"yes_sub_title": "Over 169.5 points",
+"strike_type": "greater",
+"floor_strike": 169.5,
+"status": "active",
+"yes_bid_dollars": "0.0700",
+"yes_ask_dollars": "0.1500",
+"yes_bid_size_fp": "263.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+},
+{
+"ticker": "KXNCAAMBTOTAL-26DEC29SDSUUCLA-174",
+"title": "Full Game: Over 173.5 points scored",
+"yes_sub_title": "Over 173.5 points",
+"strike_type": "greater",
+"floor_strike": 173.5,
+"status": "active",
+"yes_bid_dollars": "0.0400",
+"yes_ask_dollars": "0.1200",
+"yes_bid_size_fp": "650.00",
+"yes_ask_size_fp": "1.00",
+"volume_fp": "0.00",
+"occurrence_datetime": "2026-12-30T06:00:00Z"
+}
+]
+}
+]
+},
+"odds": [
+{
+"id": "sample-26DEC29UVACLEM",
+"home_team": "Clemson Tigers",
+"away_team": "Virginia Cavaliers",
+"commence_time": "2026-12-29T18:00:00Z",
+"bookmakers": [
+{
+"key": "draftkings",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Clemson Tigers",
+"price": -112,
+"point": 8.5
+},
+{
+"name": "Virginia Cavaliers",
+"price": -108,
+"point": -8.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 142.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 142.0
+}
+]
+}
+]
+},
+{
+"key": "fanduel",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Clemson Tigers",
+"price": -110,
+"point": 9.5
+},
+{
+"name": "Virginia Cavaliers",
+"price": -110,
+"point": -9.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 142.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 142.5
+}
+]
+}
+]
+},
+{
+"key": "betmgm",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Clemson Tigers",
+"price": -110,
+"point": 8.5
+},
+{
+"name": "Virginia Cavaliers",
+"price": -110,
+"point": -8.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 143.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 143.0
+}
+]
+}
+]
+},
+{
+"key": "williamhill_us",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Clemson Tigers",
+"price": -112,
+"point": 9.5
+},
+{
+"name": "Virginia Cavaliers",
+"price": -108,
+"point": -9.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 142.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 142.0
+}
+]
+}
+]
+},
+{
+"key": "betrivers",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Clemson Tigers",
+"price": -112,
+"point": 8.5
+},
+{
+"name": "Virginia Cavaliers",
+"price": -108,
+"point": -8.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 142.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 142.5
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "sample-26DEC29SYRFSU",
+"home_team": "Florida St Seminoles",
+"away_team": "Syracuse Orange",
+"commence_time": "2026-12-30T00:00:00Z",
+"bookmakers": [
+{
+"key": "draftkings",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Florida St Seminoles",
+"price": -110,
+"point": 0.5
+},
+{
+"name": "Syracuse Orange",
+"price": -110,
+"point": -0.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 157.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 157.0
+}
+]
+}
+]
+},
+{
+"key": "fanduel",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Florida St Seminoles",
+"price": -112,
+"point": 0.5
+},
+{
+"name": "Syracuse Orange",
+"price": -108,
+"point": -0.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 157.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 157.5
+}
+]
+}
+]
+},
+{
+"key": "betmgm",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Florida St Seminoles",
+"price": -110,
+"point": 0.5
+},
+{
+"name": "Syracuse Orange",
+"price": -110,
+"point": -0.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 157.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 157.5
+}
+]
+}
+]
+},
+{
+"key": "williamhill_us",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Florida St Seminoles",
+"price": -110,
+"point": 0.5
+},
+{
+"name": "Syracuse Orange",
+"price": -110,
+"point": -0.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 158.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 158.0
+}
+]
+}
+]
+},
+{
+"key": "betrivers",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Florida St Seminoles",
+"price": -110,
+"point": 0.5
+},
+{
+"name": "Syracuse Orange",
+"price": -110,
+"point": -0.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 157.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 157.5
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "sample-26DEC29NCSTMIA",
+"home_team": "Miami Hurricanes",
+"away_team": "NC State Wolfpack",
+"commence_time": "2026-12-30T02:00:00Z",
+"bookmakers": [
+{
+"key": "draftkings",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Miami Hurricanes",
+"price": -112,
+"point": -10.5
+},
+{
+"name": "NC State Wolfpack",
+"price": -108,
+"point": 10.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 153.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 153.0
+}
+]
+}
+]
+},
+{
+"key": "fanduel",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Miami Hurricanes",
+"price": -110,
+"point": -10.5
+},
+{
+"name": "NC State Wolfpack",
+"price": -110,
+"point": 10.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 153.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 153.0
+}
+]
+}
+]
+},
+{
+"key": "betmgm",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Miami Hurricanes",
+"price": -112,
+"point": -10.5
+},
+{
+"name": "NC State Wolfpack",
+"price": -108,
+"point": 10.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 153.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 153.0
+}
+]
+}
+]
+},
+{
+"key": "williamhill_us",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Miami Hurricanes",
+"price": -108,
+"point": -11.5
+},
+{
+"name": "NC State Wolfpack",
+"price": -112,
+"point": 11.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 152.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 152.5
+}
+]
+}
+]
+},
+{
+"key": "betrivers",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Miami Hurricanes",
+"price": -108,
+"point": -11.5
+},
+{
+"name": "NC State Wolfpack",
+"price": -112,
+"point": 11.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 152.5
+},
+{
+"name": "Under",
+"price": -110,
+"point": 152.5
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "sample-26DEC29SDSUUCLA",
+"home_team": "UCLA Bruins",
+"away_team": "San Diego St Aztecs",
+"commence_time": "2026-12-30T04:00:00Z",
+"bookmakers": [
+{
+"key": "draftkings",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "UCLA Bruins",
+"price": -110,
+"point": -7.5
+},
+{
+"name": "San Diego St Aztecs",
+"price": -110,
+"point": 7.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 148.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 148.0
+}
+]
+}
+]
+},
+{
+"key": "fanduel",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "UCLA Bruins",
+"price": -110,
+"point": -8.5
+},
+{
+"name": "San Diego St Aztecs",
+"price": -110,
+"point": 8.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 148.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 148.0
+}
+]
+}
+]
+},
+{
+"key": "betmgm",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "UCLA Bruins",
+"price": -108,
+"point": -7.5
+},
+{
+"name": "San Diego St Aztecs",
+"price": -112,
+"point": 7.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 149.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 149.0
+}
+]
+}
+]
+},
+{
+"key": "williamhill_us",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "UCLA Bruins",
+"price": -112,
+"point": -7.5
+},
+{
+"name": "San Diego St Aztecs",
+"price": -108,
+"point": 7.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 149.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 149.0
+}
+]
+}
+]
+},
+{
+"key": "betrivers",
+"last_update": "2026-12-26T18:05:00Z",
+"markets": [
+{
+"key": "spreads",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "UCLA Bruins",
+"price": -110,
+"point": -7.5
+},
+{
+"name": "San Diego St Aztecs",
+"price": -110,
+"point": 7.5
+}
+]
+},
+{
+"key": "totals",
+"last_update": "2026-12-26T18:05:00Z",
+"outcomes": [
+{
+"name": "Over",
+"price": -110,
+"point": 148.0
+},
+{
+"name": "Under",
+"price": -110,
+"point": 148.0
+}
+]
+}
+]
+}
+]
+}
+],
+"model_csv": "Game,Game Time,Team,market_spread,model_spread,market_total,model_total\nClemson Tigers vs. Virginia Cavaliers,Dec 29 01:00PM ET,Clemson Tigers,9.0,12.39,142.5,138.3\nClemson Tigers vs. Virginia Cavaliers,Dec 29 01:00PM ET,Virginia Cavaliers,-9.0,-12.39,142.5,138.3\nFlorida St Seminoles vs. Syracuse Orange,Dec 29 07:00PM ET,Florida St Seminoles,0.5,-1.87,157.5,160.5\nFlorida St Seminoles vs. Syracuse Orange,Dec 29 07:00PM ET,Syracuse Orange,-0.5,1.87,157.5,160.5\nMiami Hurricanes vs. NC State Wolfpack,Dec 29 09:00PM ET,Miami Hurricanes,-10.5,-8.66,152.5,146.7\nMiami Hurricanes vs. NC State Wolfpack,Dec 29 09:00PM ET,NC State Wolfpack,10.5,8.66,152.5,146.7\nUCLA Bruins vs. San Diego St Aztecs,Dec 29 11:00PM ET,UCLA Bruins,-7.5,-8.65,148.5,153.5\nUCLA Bruins vs. San Diego St Aztecs,Dec 29 11:00PM ET,San Diego St Aztecs,7.5,8.65,148.5,153.5\n"
+}

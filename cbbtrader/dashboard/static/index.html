@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBB Board</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #16191d; --muted: #68717d; --line: #e1e5ea;
+  --accent: #1f5fd1; --good: #0b7a45; --good-bg: #d9f2e3; --ok-bg: #eef8f1; --bad: #9aa1ab;
+  --warn: #a15c00; --warn-bg: #fff3d6; --sel: #eaf1fd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --panel: #1a1e24; --ink: #e8ebef; --muted: #97a0ac; --line: #2b313a;
+    --accent: #7aa7ff; --good: #5fd39a; --good-bg: #143d2a; --ok-bg: #16281f; --bad: #6c7480;
+    --warn: #f0b65a; --warn-bg: #3a2c10; --sel: #1c2a44;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+h1 { font-size: 17px; margin: 0 8px 0 0; }
+h2 { font-size: 15px; margin: 0; }
+main { padding: 16px 20px 60px; max-width: 1500px; margin: 0 auto; }
+button, select, input[type=number] { font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .55; cursor: default; }
+.spacer { flex: 1; }
+.status { color: var(--muted); font-size: 12.5px; }
+.status b { color: var(--ink); font-weight: 600; }
+.banner { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+.controls label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.controls output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 38px; }
+.controls input[type=number] { width: 64px; }
+.controls.off .model { opacity: .45; }
+table { border-collapse: collapse; width: 100%; background: var(--panel); }
+.card { border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--panel); }
+td.bet { white-space: normal; min-width: 190px; }
+.ladder th, .ladder td { padding: 5px 7px; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { font-weight: 600; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+td { border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th.l, td.l { text-align: left; }
+th.grp { text-align: center; border-left: 1px solid var(--line); }
+td.gl, th.gl { border-left: 1px solid var(--line); }
+#slate tbody tr { cursor: pointer; }
+#slate tbody tr:hover { background: var(--sel); }
+#slate tbody tr.sel { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+.play { background: var(--good-bg); color: var(--good); font-weight: 600; }
+.pos { background: var(--ok-bg); color: var(--good); }
+.neg { color: var(--bad); }
+.count { display: inline-block; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 10px;
+  background: var(--good-bg); color: var(--good); font-weight: 600; }
+.count.zero { background: transparent; color: var(--muted); font-weight: 400; }
+#detail { margin-top: 18px; }
+#detail .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+.ladders { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 14px; align-items: start; }
+.ladder .cap { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.ladder .cap .small { color: var(--muted); }
+.rest { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+.empty { padding: 30px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>CBB Board</h1>
+  <select id="source" title="Where the data comes from">
+    <option value="live">Live</option>
+    <option value="snapshot">Logged feed run</option>
+    <option value="sample">Sample data</option>
+  </select>
+  <select id="run" hidden></select>
+  <button id="sync" hidden title="Fetch the newest logged runs from the feed-data branch">Sync runs</button>
+  <button id="refresh" class="primary">Refresh</button>
+  <button id="refreshOdds" title="Pull sportsbook lines now, even if they were pulled in the last 15 minutes. Costs 2 Odds API credits.">Refresh sportsbook lines</button>
+  <label class="status"><input type="checkbox" id="auto"> auto every 2 min</label>
+  <span class="spacer"></span>
+  <span class="status" id="status"></span>
+</header>
+<main>
+  <div id="banner" class="banner" hidden></div>
+  <div class="controls" id="controls">
+    <label class="model" title="How far the fair spread moves from the market line toward the ratings model. Measured value so far: about 15%, with wide error bars.">Model weight, spreads
+      <input type="range" id="ws" min="0" max="100" step="5" value="0"><output id="wsOut">0%</output></label>
+    <label class="model" title="Same for totals. Measured value so far: about 10%, with wide error bars.">Model weight, totals
+      <input type="range" id="wt" min="0" max="100" step="5" value="0"><output id="wtOut">0%</output></label>
+    <label>Spread edge at least <input type="number" id="smin" value="1" step="0.5"> ¢</label>
+    <label>Under edge at least <input type="number" id="umin" value="3" step="0.5"> ¢</label>
+    <label><input type="checkbox" id="onlyPlays"> only games with plays</label>
+    <label><input type="checkbox" id="showRest"> show resting-order edges</label>
+  </div>
+  <div class="card">
+    <table id="slate">
+      <thead>
+        <tr><th class="l" rowspan="2">Tip</th><th class="l" rowspan="2">Game</th>
+          <th class="grp" colspan="4">Spread (favorite by)</th><th class="grp" colspan="4">Total</th>
+          <th class="grp" rowspan="2">Plays</th><th class="l gl" rowspan="2">Best spread</th><th class="l" rowspan="2">Best under</th></tr>
+        <tr><th class="gl">Market</th><th>Model</th><th>Fair</th><th>Kalshi</th>
+          <th class="gl">Market</th><th>Model</th><th>Fair</th><th>Kalshi</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="empty" hidden></div>
+  </div>
+  <div id="detail"></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const st = { data: null, selected: null, timer: null, poll: null };
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k !== null && k !== undefined) e.append(k);
+  return e;
+}
+const cents = x => x === null || x === undefined ? "" : (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "¢";
+const px = x => x === null || x === undefined ? "" : Math.round(x * 100) + "¢";
+const fairPx = x => x === null || x === undefined ? "" : (x * 100).toFixed(1) + "¢";
+const num = (x, d = 1) => x === null || x === undefined ? "" : Number(x).toFixed(d);
+const fav = f => !f ? "" : (f.by < 0.05 ? "Pick" : f.team + " " + f.by.toFixed(1));
+const qty = x => !x ? "" : x >= 10000 ? (x / 1000).toFixed(0) + "k" : x >= 1000 ? (x / 1000).toFixed(1) + "k" : String(Math.round(x));
+
+function ago(iso, now) {
+  if (!iso) return "never";
+  const s = Math.max(0, (new Date(now) - new Date(iso)) / 1000);
+  return s < 90 ? Math.round(s) + "s ago" : s < 5400 ? Math.round(s / 60) + " min ago" : (s / 3600).toFixed(1) + " h ago";
+}
+function tipText(g) {
+  if (!g.tip) return "";
+  const d = new Date(g.tip);
+  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + " " +
+    d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+const SRC = { books: n => n + " books", line: () => "book line", kalshi: () => "Kalshi", };
+function srcTag(s) {
+  if (!s || !s.source) return null;
+  const label = (SRC[s.source] || (() => s.source))(s.books);
+  const tip = { books: "Vig-free median across sportsbooks" + (s.range !== null ? ", which span " + num(s.range) + " points" : ""),
+                line: "Sportsbook line as printed in the public model file. Add an Odds API key for the full consensus.",
+                kalshi: "No sportsbook line yet, so the market line is the center of Kalshi's own prices." }[s.source];
+  return el("span", { class: "tag", title: tip, text: label });
+}
+
+function query() {
+  const p = new URLSearchParams({ source: $("source").value, ws: $("ws").value / 100, wt: $("wt").value / 100,
+    smin: ($("smin").value || 0) / 100, umin: ($("umin").value || 0) / 100 });
+  if ($("source").value === "snapshot") p.set("ref", $("run").value);
+  return p.toString();
+}
+
+async function load() {
+  if ($("source").value === "snapshot" && !$("run").value) { render({ games: [], status: { note: "No logged runs found. Press Sync runs." }, source: "snapshot" }); return; }
+  try {
+    const r = await fetch("/api/board?" + query());
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    render(d);
+    clearTimeout(st.poll);
+    if (d.status && d.status.busy) st.poll = setTimeout(load, 1500);
+  } catch (e) {
+    $("banner").hidden = false;
+    $("banner").textContent = "Could not load the board: " + e.message + ". Is the server still running?";
+  }
+}
+
+function render(d) {
+  st.data = d;
+  const s = d.status || {}, live = d.source === "live";
+  $("refresh").disabled = !live || !!s.busy;
+  $("refreshOdds").hidden = !live || !s.odds_key;
+  $("refreshOdds").disabled = !!s.busy;
+  $("auto").parentElement.hidden = !live;
+  $("controls").classList.toggle("off", !d.sliders);
+  $("ws").disabled = $("wt").disabled = !d.sliders;
+
+  const status = $("status");
+  status.replaceChildren();
+  if (live) {
+    const parts = [["Kalshi", ago(s.kalshi_at, d.now)],
+      ["Sportsbooks", s.odds_key ? ago(s.odds_at, d.now) + (s.odds_remaining ? ", " + Number(s.odds_remaining).toLocaleString() + " credits left" : "") : "no key, using the model file's line"],
+      ["Model", ago(s.model_at, d.now)]];
+    parts.forEach(([k, v], i) => { if (i) status.append(" · "); status.append(el("b", { text: k }), " " + v); });
+    if (s.busy) status.append(d.games.length ? " · loading the other markets…" : " · refreshing…");
+  }
+  const notes = [];
+  if (s.note) notes.push(s.note);
+  for (const [k, v] of Object.entries(s.errors || {}))
+    notes.push(k === "extras" ? "Kalshi did not return these markets this time: " + v + ". Spreads and totals are current."
+      : { kalshi: "Kalshi fetch failed", odds: "Sportsbook fetch failed", model: "Model file fetch failed" }[k] + " (" + v + "). Showing the last good data.");
+  $("banner").hidden = !notes.length;
+  $("banner").textContent = notes.join(" ");
+
+  const body = $("slate").tBodies[0];
+  body.replaceChildren();
+  const games = d.games.filter(g => !$("onlyPlays").checked || g.plays > 0);
+  for (const g of games) {
+    const edge = b => !b ? el("td", { class: "l muted", text: "" }) :
+      el("td", { class: "l bet" }, el("span", { class: "play", style: "padding:1px 6px;border-radius:4px", text: cents(b.edge) }), " " + b.bet);
+    const bs = edge(g.best_spread); bs.classList.add("gl");
+    const tr = el("tr", { class: g.key === st.selected ? "sel" : null },
+      el("td", { class: "l" }, tipText(g), g.started ? el("span", { class: "tag", style: "margin-left:6px", text: "started" }) : null),
+      el("td", { class: "l" }, el("b", { text: g.teams[0] }), el("span", { class: "muted", text: " vs " }), el("b", { text: g.teams[1] })),
+      el("td", { class: "gl" }, fav(g.spread.market) + " ", srcTag(g.spread)),
+      el("td", { text: fav(g.spread.model), class: "muted" }),
+      el("td", {}, el("b", { text: fav(g.spread.fair) })),
+      el("td", { text: fav(g.spread.kalshi) }),
+      el("td", { class: "gl" }, num(g.total.market) + " ", srcTag(g.total)),
+      el("td", { text: num(g.total.model), class: "muted" }),
+      el("td", {}, el("b", { text: num(g.total.fair) })),
+      el("td", { text: num(g.total.kalshi) }),
+      el("td", { class: "gl", style: "text-align:center" }, el("span", { class: "count" + (g.plays ? "" : " zero"), text: String(g.plays) })),
+      bs, edge(g.best_under));
+    tr.addEventListener("click", () => { st.selected = st.selected === g.key ? null : g.key; render(st.data); });
+    body.append(tr);
+  }
+  $("empty").hidden = games.length > 0;
+  $("empty").textContent = s.busy && !d.games.length ? "Fetching Kalshi markets, about ten seconds…"
+    : d.games.length ? "No game has a play at these settings."
+    : "Kalshi has no open spread or total markets right now. They open one to two days before tip. Switch to Sample data or a Logged feed run to look around.";
+  renderDetail(d.games.find(g => g.key === st.selected));
+}
+
+function edgeCell(row, side, flagged, excluded) {
+  const v = row["take_" + side], rest = row["rest_" + side];
+  const td = el("td", { class: v === null ? null : flagged ? "play" : v <= 0 ? "neg" : excluded ? null : "pos", text: cents(v) });
+  if (flagged) td.title = row.bet;
+  else if (excluded && v > 0) td.title = "Outside your rules, so this is never flagged.";
+  if ($("showRest").checked && rest !== null) td.append(el("span", { class: "rest", text: "rest " + cents(rest) }));
+  return td;
+}
+
+function renderDetail(g) {
+  const box = $("detail");
+  box.replaceChildren();
+  if (!g) return;
+  box.append(el("div", { class: "head" },
+    el("h2", { text: g.teams[0] + " vs " + g.teams[1] }),
+    el("span", { class: "muted", text: tipText(g) + (g.tip_source === "kalshi" ? " (Kalshi's listed time, which can run late)" : "") }),
+    el("span", { class: "muted small", text: "Edges are per contract after Kalshi's taker fee. Green and bold passes your rule." })));
+  const grid = el("div", { class: "ladders" });
+  for (const s of g.sections) {
+    const priced = s.rows.some(r => r.fair_yes !== null);
+    const cap = el("div", { class: "cap" }, el("b", { text: s.title }));
+    if (s.yes_means) cap.append(el("div", { class: "small", text: "Yes: " + s.yes_means + ". No: " + s.no_means + "." }));
+    if (s.note) cap.append(el("div", { class: "small", text: s.note }));
+    const head = el("tr", {}, el("th", { class: "l", text: s.kind === "extra" ? "Market" : "Strike" }),
+      el("th", { text: "Bid" }), el("th", { text: "Ask" }));
+    if (priced) head.append(el("th", { text: "Fair", title: "Fair price of Yes. Hover a value for the range across sportsbooks." }),
+      el("th", { text: s.kind === "total" ? "Buy over" : "Buy Yes" }), el("th", { text: s.kind === "total" ? "Buy under" : "Buy No" }));
+    head.append(el("th", { text: "Size", title: "Contracts at the bid × at the ask" }), el("th", { text: "Volume" }));
+    const tb = el("tbody");
+    for (const r of s.rows) {
+      const tr = el("tr", {}, el("td", { class: "l", title: r.ticker, text: s.kind === "extra" && r.label ? r.label : num(r.strike) }),
+        el("td", { text: px(r.yes_bid) }), el("td", { text: px(r.yes_ask) }));
+      if (priced) {
+        const range = r.fair_lo !== null && r.fair_hi !== null ? "Across sportsbooks: " + fairPx(r.fair_lo) + " to " + fairPx(r.fair_hi) : null;
+        tr.append(el("td", { title: range }, el("b", { text: fairPx(r.fair_yes) })),
+          edgeCell(r, "yes", r.signal === "take_yes", s.kind !== "spread"), edgeCell(r, "no", r.signal === "take_no", s.kind === "extra"));
+      }
+      tr.append(el("td", { class: "muted", text: (qty(r.yes_bid_size) || "0") + " × " + (qty(r.yes_ask_size) || "0") }),
+        el("td", { class: "muted", text: qty(r.volume) || "0" }));
+      tb.append(tr);
+    }
+    grid.append(el("div", { class: "card ladder" }, cap, el("table", {}, el("thead", {}, head), tb)));
+  }
+  box.append(grid);
+}
+
+async function refresh(odds) {
+  $("refresh").disabled = true;
+  await fetch("/api/refresh" + (odds ? "?odds=1" : ""), { method: "POST" });
+  setTimeout(load, 400);
+}
+async function loadRuns(sync) {
+  $("sync").disabled = true;
+  try {
+    const d = await (await fetch("/api/snapshots" + (sync ? "?sync=1" : ""))).json();
+    const keep = $("run").value;
+    $("run").replaceChildren(...(d.runs || []).map(r => el("option", { value: r.ref,
+      text: new Date(r.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) })));
+    if (keep && [...$("run").options].some(o => o.value === keep)) $("run").value = keep;
+  } finally { $("sync").disabled = false; }
+  load();
+}
+function sourceChanged() {
+  const snap = $("source").value === "snapshot";
+  $("run").hidden = $("sync").hidden = !snap;
+  if (snap) loadRuns(false); else load();
+}
+let debounce;
+function soon() { clearTimeout(debounce); debounce = setTimeout(load, 120); }
+
+$("source").addEventListener("change", sourceChanged);
+$("run").addEventListener("change", load);
+$("sync").addEventListener("click", () => loadRuns(true));
+$("refresh").addEventListener("click", () => refresh(false));
+$("refreshOdds").addEventListener("click", () => refresh(true));
+for (const id of ["ws", "wt"]) $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "%"; soon(); });
+for (const id of ["smin", "umin"]) $(id).addEventListener("input", soon);
+for (const id of ["onlyPlays", "showRest"]) $(id).addEventListener("change", () => st.data && render(st.data));
+$("auto").addEventListener("change", () => {
+  clearInterval(st.timer);
+  if ($("auto").checked) st.timer = setInterval(() => { if ($("source").value === "live") refresh(false); }, 120000);
+});
+load();
+</script>
+</body>
+</html>
