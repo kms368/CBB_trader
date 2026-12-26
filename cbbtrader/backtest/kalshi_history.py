@@ -187,13 +187,17 @@ def main(argv=None) -> int:
     ap.add_argument("--archive", action="store_true",
                     help="also fetch games Kalshi has moved to its archive (slow)")
     ap.add_argument("--max-games", type=int, default=0, help="stop after this many new games")
+    ap.add_argument("--pause", type=float, default=1.1, help="seconds between calls")
+    ap.add_argument("--skip-list", action="store_true",
+                    help="reuse the strike list already in the data folder and only fetch missing bars")
     args = ap.parse_args(argv)
+    globals()["PAUSE"] = args.pause
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     mpath, bpath = out / "kalshi_markets.csv.gz", out / "kalshi_bars.csv.gz"
 
     markets = []
-    for series, kind in ((SPREAD_SERIES, "spread"), (TOTAL_SERIES, "total")):
+    for series, kind in (() if args.skip_list else ((SPREAD_SERIES, "spread"), (TOTAL_SERIES, "total"))):
         markets += fetch_settled_live(series, kind)
         time.sleep(PAUSE)
         if args.archive:
