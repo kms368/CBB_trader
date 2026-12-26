@@ -1,8 +1,10 @@
 name: Daily feed
 
-# Reads sportsbook lines and Kalshi quotes and logs every strike. Read-only on
-# both services: it places no orders. The log goes to the feed-data branch so
-# main holds only code.
+# Reads sportsbook lines and Kalshi quotes, logs every strike, and publishes
+# the board as a web page on GitHub Pages. Read-only on both services: it
+# places no orders. The log goes to the feed-data branch so main holds only
+# code. The page needs Pages turned on once: Settings, Pages, Source: GitHub
+# Actions.
 on:
   schedule:
     - cron: "*/15 * * * *"   # every 15 minutes; GitHub can start a run a few minutes late
@@ -30,10 +32,10 @@ jobs:
           else
             git worktree add --orphan -b feed-data feed-data
           fi
-      - name: Run feed
+      - name: Run feed and build the board
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-        run: python3 -m cbbtrader.feed --out feed-data/data
+        run: python3 -m cbbtrader.dashboard.publish --out feed-data/data --site site
       - name: Commit log
         working-directory: feed-data
         run: |
@@ -42,3 +44,27 @@ jobs:
           git add -A
           git diff --cached --quiet || git commit -q -m "Feed snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git push origin feed-data
+      - name: Hand the board to the publish job
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  # Kept apart from the feed so a publishing problem never stops the log.
+  board:
+    needs: feed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the board
+        id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Explain a failed publish
+        if: failure()
+        run: echo "::warning::The board was not published. Turn on GitHub Pages once - Settings, Pages, Source - GitHub Actions."
