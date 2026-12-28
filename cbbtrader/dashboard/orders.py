@@ -21,6 +21,8 @@ Choices made here to turn that into orders (not his, and easy to change):
   - A game gets at most MAX_ORDERS orders: on each side of the spread and on
     the unders, the best tail line and the best line nearer the middle.
   - Dollars are rounded to the nearest $5 and contracts rounded down.
+  - No order is posted below Rules.min_price (6 cents). Contracts follow from the
+    per-game dollars alone.
 """
 from __future__ import annotations
 
@@ -38,6 +40,7 @@ from .model import _ET
 class Rules:
     per_game: float = 100.0
     per_day: float = 400.0
+    min_price: float = 0.06         # never buy a side priced at 1 to 5 cents
     spread_min: float = 0.01        # edge per contract after the maker fee
     under_min: float = 0.03
     tail_strikes: int = 3
@@ -100,7 +103,7 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
         for buy, fair, bid, ask in sides:
             post = round((bid or 0.0) + 0.01, 2)
             top = max_price(fair, minimum)
-            if top is None or post > top or (ask is not None and post >= ask):
+            if top is None or post > top or post < rules.min_price - 1e-9 or (ask is not None and post >= ask):
                 continue
             edge = maker_edge(fair, post)
             if best is None or edge > best["edge"]:
@@ -185,7 +188,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
     iso = lambda t: t.isoformat(timespec="seconds") if t else None
     return {"now": now.isoformat(timespec="seconds"), "kalshi_at": iso(kalshi_at), "lines_at": iso(lines_at),
             "refused": refused,
-            "rules": {"per_game": rules.per_game, "per_day": rules.per_day,
+            "rules": {"per_game": rules.per_game, "per_day": rules.per_day, "min_price": rules.min_price,
                       "spread_min": rules.spread_min, "under_min": rules.under_min,
                       "tail_strikes": rules.tail_strikes},
             "games": sheet}
@@ -216,26 +219,37 @@ def log_rows(sheet: dict) -> list[dict]:
 
 
 def append_log(folder: Path, sheet: dict) -> int:
-    """Add the sheet's orders to folder/<day>.csv, one file per game day. An
-    order already logged (same game, contract and side) is left as first
-    written, so the log shows each trade as it was first identified."""
+    """Add the sheet's orders to folder/<day>.csv, one file per game day.
+
+    A game is logged once, with the whole set of orders from the first run
+    that identified any, so the log never holds more than the per-game limit
+    for a game. Two repairs for rows written before these rules: a game
+    logged with an order below the minimum price is dropped and logged afresh,
+    and rows a later run added to a game are removed."""
     added = 0
+    floor = sheet.get("rules", {}).get("min_price", 0.0)
     by_day: dict[str, list[dict]] = {}
     for r in log_rows(sheet):
         by_day.setdefault(r["day"], []).append(r)
-    for day, rows in by_day.items():
+    days = set(by_day) | ({p.stem for p in folder.glob("*.csv")} if folder.exists() else set())
+    for day in sorted(days):
         path = folder / f"{day}.csv"
         old = []
         if path.exists():
             with path.open(newline="") as f:
                 old = list(csv.DictReader(f))
-        have = {(r["game"], r["ticker"], r["buy"]) for r in old}
-        new = [r for r in rows if (r["game"], r["ticker"], r["buy"]) not in have]
-        if new:
+        redo = {r["game"] for r in old if not r.get("filled") and float(r["post_price"]) < floor - 1e-9}
+        first: dict[str, str] = {}
+        for r in old:
+            first[r["game"]] = min(first.get(r["game"], r["identified_at"]), r["identified_at"])
+        keep = [r for r in old if r["game"] not in redo and r["identified_at"] == first[r["game"]]]
+        have = {r["game"] for r in keep}
+        new = [r for r in by_day.get(day, []) if r["game"] not in have]
+        if new or len(keep) != len(old):
             folder.mkdir(parents=True, exist_ok=True)
             with path.open("w", newline="") as f:
                 w = csv.DictWriter(f, LOG_FIELDS, extrasaction="ignore")
                 w.writeheader()
-                w.writerows(old + new)
+                w.writerows(keep + new)
             added += len(new)
     return added

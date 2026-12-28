@@ -74,6 +74,9 @@ is public, like this repository. It holds prices only, never a key.
   Trades are identified only from sportsbook lines pulled in the same run as
   the Kalshi prices. If the sportsbook pull failed, or the two pulls are more
   than five minutes apart, the sheet is empty and says why.
+  No order is posted below 6 cents. A game is logged once, with the orders
+  from the first run that identified any, so the log never holds more than
+  $100 for a game.
 - **Tracker tab.** Every play the rules flagged, graded. One play per side of
   a game, logged the first time it passes the rules in a feed run, at the
   Kalshi price then, risking 0.5 units including the fee. Results are

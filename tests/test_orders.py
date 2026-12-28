@@ -77,6 +77,43 @@ class Orders(unittest.TestCase):
         self.assertIn("360 minutes before", sheet(lines_at=NOW - timedelta(hours=6))["refused"])
         self.assertTrue(sheet(kalshi_at=None)["refused"])
 
+    def test_nothing_is_posted_below_the_minimum_price(self):
+        self.assertEqual(orders.Rules().min_price, 0.06)
+        loose = [o["post"] for g in sheet(min_price=0.0)["games"] for o in g["orders"]]
+        floor = sorted(loose)[len(loose) // 2]                      # a floor that bites on the sample
+        self.assertTrue(any(x < floor for x in loose))
+        tight = sheet(min_price=floor)
+        self.assertTrue(tight["games"])
+        for g in tight["games"]:
+            self.assertTrue(all(o["post"] >= floor for o in g["orders"]))
+            self.assertLessEqual(g["dollars"], 100 + 5)
+
+    def test_log_holds_a_game_once_and_redoes_games_below_the_minimum(self):
+        import csv
+        import tempfile
+        old = sheet(min_price=0.0)
+        posts = sorted(o["post"] for g in old["games"] for o in g["orders"])
+        floor = posts[len(posts) // 2]
+        with tempfile.TemporaryDirectory() as tmp:
+            orders.append_log(Path(tmp), old)
+            orders.append_log(Path(tmp), sheet(min_price=floor))
+            rows = [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.read_text().splitlines())]
+            self.assertTrue(rows)
+            self.assertTrue(all(float(r["post_price"]) >= floor for r in rows))
+            per_game = {}
+            for r in rows:
+                per_game[r["game"]] = per_game.get(r["game"], 0) + float(r["dollars"])
+            self.assertTrue(all(v <= 105 for v in per_game.values()))
+            # Rows that a later run added to a logged game (the first version did this) are removed.
+            f = sorted(Path(tmp).glob("*.csv"))[0]
+            extra = dict(rows[0], identified_at="2099-01-01T00:00:00+00:00", ticker="LATER", dollars="50")
+            with f.open("a", newline="") as h:
+                csv.DictWriter(h, orders.LOG_FIELDS).writerow(extra)
+            orders.append_log(Path(tmp), sheet(min_price=floor))
+            self.assertNotIn("LATER", f.read_text())
+            # A later run with different lines adds nothing for a game already logged.
+            self.assertEqual(orders.append_log(Path(tmp), sheet(min_price=floor, tail_strikes=99)), 0)
+
     def test_log_keeps_each_trade_as_first_identified(self):
         import csv
         import tempfile
@@ -90,7 +127,7 @@ class Orders(unittest.TestCase):
                 for o in g["orders"]:
                     o["post"] = 0.99
             self.assertEqual(orders.append_log(Path(tmp), later), 0)
-            rows = [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.open())]
+            rows = [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.read_text().splitlines())]
             self.assertEqual(len(rows), n)
             self.assertTrue(all(r["identified_at"] == s1["now"] and r["post_price"] != "0.99" for r in rows))
             self.assertTrue(all(r["filled"] == r["result"] == r["profit"] == "" for r in rows))
