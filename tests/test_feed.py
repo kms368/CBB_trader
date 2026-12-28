@@ -119,6 +119,7 @@ class Feed(unittest.TestCase):
         rows = self.rows()
         self.assertEqual(len(rows), 11)
         self.assertTrue(all(r["center_source"] == "books" for r in rows))
+        self.assertTrue(all(r["books_listed"] == 4 and r["books"] == 4 for r in rows))
         self.assertEqual([r for r in rows if r["signal"]], [])
 
     def test_spread_sign_follows_the_team(self):
@@ -142,6 +143,11 @@ class Feed(unittest.TestCase):
         self.assertTrue(low)
         self.assertTrue(all(r["signal"] == "take_no" and r["take_no"] >= 0.03 and r["bet"].startswith("Under")
                             for r in low))
+
+    def test_too_few_books_falls_back_to_kalshi_center(self):
+        rows = self.rows(odds_kw={"home_point": -9.5, "books": 2})
+        self.assertTrue(all(r["center_source"] == "kalshi" and r["books_listed"] == 2 and not r["signal"]
+                            for r in rows))
 
     def test_no_signals_after_tip(self):
         late = NOW + timedelta(hours=10, minutes=30)
