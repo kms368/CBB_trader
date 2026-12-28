@@ -14,7 +14,7 @@ Python only. Nothing here places an order yet.
 | `cbbtrader/kalshi.py` | Open Kalshi spread and total ladders with bid, ask and size. Public data, no key. |
 | `cbbtrader/matching.py` | Pairs a Kalshi game with its sportsbook game by team names and time. |
 | `cbbtrader/feed.py` | One run: fetch both, price every strike, write the log, list signals. |
-| `cbbtrader/dashboard/` | The local board: a small web app that shows every game and Kalshi strike with fair price and edge. |
+| `cbbtrader/dashboard/` | The board and the tracker: the web page, the step that publishes it, and the log of flagged plays with grading. |
 | `cbbtrader/backtest/` | The replay: past model numbers, sportsbook lines and Kalshi prices run through the rules and graded. |
 | `.github/workflows/backtest.yml` | Runs the replay on demand and keeps its data and report on the `backtest-data` branch. |
 | `.github/workflows/feed.yml` | Every 15 minutes: runs the feed, commits the log to the `feed-data` branch, and publishes the board. |
@@ -56,6 +56,18 @@ is public, like this repository. It holds prices only, never a key.
   price and edge. Plays are green. The "full detail" box adds fair price,
   size, volume, resting-order edges, overs and Kalshi's other markets
   (winner, team totals, first half), none of which is ever flagged.
+- **Filters.** A play needs at least 10 contracts offered at its price, and
+  the price range box can leave out long shots and near-certainties. Games
+  with no sportsbook line (mostly lower-division opponents) are hidden unless
+  you tick their box.
+- **Tracker tab.** Every play the rules flagged, graded. One play per side of
+  a game, logged the first time it passes the rules in a feed run, at the
+  Kalshi price then, risking 0.5 units including the fee. Results are
+  Kalshi's own settlement. Closing line value is Kalshi's price for the same
+  bet just before tip, less the price logged. Totals are split by market, by
+  edge when logged, and by price paid, with error bars that treat a day of
+  games as one observation. The log lives on the `feed-data` branch at
+  `data/tracker/plays.csv`, and a play is never changed after it is logged.
 - **Model weight.** Two sliders set how far the fair number moves from the
   market line toward the ratings model (read from the public
   trashduty/cbb output file, never written to). At 0 the fair number is the
