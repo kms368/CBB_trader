@@ -29,6 +29,12 @@ class ModelGame:
     market_margin: dict[str, float] = field(default_factory=dict)   # team -> sportsbook line as a margin
     model_total: float | None = None
     market_total: float | None = None
+    # The three ratings systems on their own, for the consensus mark:
+    ratings_margin: dict[str, list[float]] = field(default_factory=dict)    # team -> each system's margin
+    ratings_total: list[float] = field(default_factory=list)                # each system's total
+
+
+SYSTEMS = ("kenpom", "evanmiya", "barttorvik")
 
 
 def _f(text) -> float | None:
@@ -68,6 +74,12 @@ def parse(text: str, now: datetime | None = None) -> list[ModelGame]:
             g.model_margin[team] = -ms
         if ks is not None:
             g.market_margin[team] = -ks
+        each = [_f(row.get("spread_" + k)) for k in SYSTEMS]
+        if None not in each:
+            g.ratings_margin[team] = [-v for v in each]
+        each = [_f(row.get("projected_total_" + k)) for k in SYSTEMS]
+        if None not in each and not g.ratings_total:
+            g.ratings_total = each
         g.model_total = g.model_total if g.model_total is not None else _f(row.get("model_total"))
         g.market_total = g.market_total if g.market_total is not None else _f(row.get("market_total"))
     return list(games.values())
@@ -77,3 +89,24 @@ def fetch(now: datetime | None = None) -> list[ModelGame]:
     req = urllib.request.Request(URL, headers={"User-Agent": "cbb-board"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return parse(r.read().decode("utf-8", "replace"), now)
+
+
+def consensus(mg: ModelGame | None, names: dict, a: str, b: str,
+              margin: float | None, total: float | None) -> dict:
+    """The model file's consensus mark, worked out against a given line.
+
+    A side is marked True when all three ratings systems (KenPom, EvanMiya,
+    Barttorvik) are on that side of the line: for a team, all three have it
+    doing better than the line; for the under, all three project fewer points
+    than the total. None means the ratings were not available. `margin` is
+    team a's margin on the line, `names` maps our team names to the file's."""
+    out = {"spread": {a: None, b: None}, "under": None}
+    if mg is None:
+        return out
+    ra = mg.ratings_margin.get(names.get(a))
+    if margin is not None and ra:
+        out["spread"][a] = all(v > margin for v in ra)
+        out["spread"][b] = all(v < margin for v in ra)
+    if total is not None and mg.ratings_total:
+        out["under"] = all(v < total for v in mg.ratings_total)
+    return out

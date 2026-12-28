@@ -21,6 +21,7 @@ from statistics import NormalDist
 from .. import consensus as cons
 from .. import kalshi, matching
 from .. import pricing as p
+from . import model
 
 # Series beyond full-game spreads and totals. Shown when Kalshi lists them.
 EXTRA_SERIES = {
@@ -300,6 +301,9 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
             "total": {"source": t_src, "books": t_books, "market": _r(t_mkt, 2), "model": _r(t_model, 2),
                       "fair": _r(t_fair, 2), "kalshi": _r(k_total, 2),
                       "range": None if t_lo is None else _r(t_hi - t_lo, 2)},
+            # Do the three ratings systems all sit on one side of the sportsbook line?
+            "consensus": model.consensus(mg, names, a, b, s_mkt if s_src == "books" else None,
+                                         t_mkt if t_src == "books" else None),
             "plays": len(plays),
             "best_spread": best_s and {"edge": best_s["edge"], "bet": best_s["bet"]},
             "best_under": best_u and {"edge": best_u["edge"], "bet": best_u["bet"]},

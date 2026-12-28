@@ -21,6 +21,8 @@ Choices made here to turn that into orders (not his, and easy to change):
   - A game gets at most MAX_ORDERS orders: on each side of the spread and on
     the unders, the best tail line and the best line nearer the middle.
   - Dollars are rounded to the nearest $5 and contracts rounded down.
+  - Only sides the model file marks consensus yes get orders: all three
+    ratings systems on that side of the sportsbook line (Rules.need_consensus).
   - No order is posted below Rules.min_price (6 cents). Contracts follow from the
     per-game dollars alone.
 """
@@ -41,11 +43,17 @@ class Rules:
     per_game: float = 100.0
     per_day: float = 400.0
     min_price: float = 0.06         # never buy a side priced at 1 to 5 cents
+    need_consensus: bool = True     # only sides where all three ratings systems agree
     spread_min: float = 0.01        # edge per contract after the maker fee
     under_min: float = 0.03
     tail_strikes: int = 3
     max_orders: int = 4
     round_to: float = 5.0
+
+    def tag(self) -> str:
+        """Names the rule set in the log, so rows written under other rules can be told apart."""
+        return (f"game{self.per_game:g}-min{round(self.min_price * 100)}c-"
+                f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}")
 
 
 def maker_edge(fair: float, price: float) -> float:
@@ -124,6 +132,14 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
     return out
 
 
+def agreed(game: dict, order: dict) -> bool:
+    """Is the side this order backs marked consensus yes for the game?"""
+    marks = game.get("consensus") or {}
+    if order["kind"] == "total":
+        return marks.get("under") is True
+    return (marks.get("spread") or {}).get(order["side"]) is True
+
+
 def game_orders(game: dict, rules: Rules) -> list[dict]:
     """The orders for one game, sized to the per-game limit."""
     groups: dict[tuple, list[dict]] = {}
@@ -131,6 +147,8 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     for s in game["sections"]:
         if s["kind"] in ("spread", "total"):
             for c in _candidates(s, rules, where):
+                if rules.need_consensus and not agreed(game, c):
+                    continue
                 groups.setdefault((c["side"], c["tail"]), []).append(c)
     picks = [max(g, key=lambda c: c["edge"]) for g in groups.values()]
     picks.sort(key=lambda c: (not c["tail"], -c["edge"]))          # tails first, then by edge
@@ -189,6 +207,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
     return {"now": now.isoformat(timespec="seconds"), "kalshi_at": iso(kalshi_at), "lines_at": iso(lines_at),
             "refused": refused,
             "rules": {"per_game": rules.per_game, "per_day": rules.per_day, "min_price": rules.min_price,
+                      "need_consensus": rules.need_consensus, "tag": rules.tag(),
                       "spread_min": rules.spread_min, "under_min": rules.under_min,
                       "tail_strikes": rules.tail_strikes},
             "games": sheet}
@@ -198,7 +217,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "filled", "result", "profit"]
+              "strikes_out", "tail", "rules", "filled", "result", "profit"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
@@ -214,6 +233,7 @@ def log_rows(sheet: dict) -> list[dict]:
                         "contracts": o["contracts"], "dollars": o["dollars"],
                         "bid": "" if o["bid"] is None else o["bid"], "ask": "" if o["ask"] is None else o["ask"],
                         "strikes_out": o["strikes_out"], "tail": "yes" if o["tail"] else "no",
+                        "rules": sheet.get("rules", {}).get("tag", ""),
                         "filled": "", "result": "", "profit": ""})
     return out
 
@@ -223,11 +243,12 @@ def append_log(folder: Path, sheet: dict) -> int:
 
     A game is logged once, with the whole set of orders from the first run
     that identified any, so the log never holds more than the per-game limit
-    for a game. Two repairs for rows written before these rules: a game
-    logged with an order below the minimum price is dropped and logged afresh,
-    and rows a later run added to a game are removed."""
+    for a game. When the rules change, rows written under the old rules for
+    games that have not tipped are dropped, and those games are identified
+    again under the new ones. Rows for games already played are history and
+    stay, with the rules they were written under."""
     added = 0
-    floor = sheet.get("rules", {}).get("min_price", 0.0)
+    tag = sheet.get("rules", {}).get("tag", "")
     by_day: dict[str, list[dict]] = {}
     for r in log_rows(sheet):
         by_day.setdefault(r["day"], []).append(r)
@@ -238,17 +259,14 @@ def append_log(folder: Path, sheet: dict) -> int:
         if path.exists():
             with path.open(newline="") as f:
                 old = list(csv.DictReader(f))
-        redo = {r["game"] for r in old if not r.get("filled") and float(r["post_price"]) < floor - 1e-9}
-        first: dict[str, str] = {}
-        for r in old:
-            first[r["game"]] = min(first.get(r["game"], r["identified_at"]), r["identified_at"])
-        keep = [r for r in old if r["game"] not in redo and r["identified_at"] == first[r["game"]]]
+        keep = [r for r in old if r.get("rules", "") == tag or r.get("filled")
+                or datetime.fromisoformat(r["tip_time"]) <= datetime.fromisoformat(sheet["now"])]
         have = {r["game"] for r in keep}
         new = [r for r in by_day.get(day, []) if r["game"] not in have]
         if new or len(keep) != len(old):
             folder.mkdir(parents=True, exist_ok=True)
             with path.open("w", newline="") as f:
-                w = csv.DictWriter(f, LOG_FIELDS, extrasaction="ignore")
+                w = csv.DictWriter(f, LOG_FIELDS, extrasaction="ignore", restval="")
                 w.writeheader()
                 w.writerows(keep + new)
             added += len(new)
