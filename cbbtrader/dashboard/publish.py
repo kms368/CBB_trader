@@ -3,7 +3,8 @@ a static web page for GitHub Pages.
 
     ODDS_API_KEY=... python3 -m cbbtrader.dashboard.publish --out data --site site
 
-The site folder gets index.html, board.json and sample.json. The page works
+The site folder gets index.html, board.json, sample.json and tracker.json
+(the log of flagged plays, graded; kept in the log folder under tracker/). The page works
 out edges and flags itself, so it needs no server. Read-only: no orders.
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import feed, kalshi, matching, oddsapi
-from . import board, model, server
+from . import board, model, server, tracker
 
 
 def collect(now: datetime) -> tuple[dict, list, dict, list, dict]:
@@ -91,6 +92,11 @@ def main(argv=None) -> int:
     (site / "sample.json").write_text(json.dumps(server.sample_payload(), separators=(",", ":")))
     shutil.copyfile(server.HERE / "static" / "index.html", site / "index.html")
     (site / ".nojekyll").write_text("")
+    if args.out:
+        try:                                    # a tracker problem must never stop the log or the board
+            tracker.update(Path(args.out), site, now)
+        except Exception as e:
+            print(f"  problem with tracker: {type(e).__name__}: {e}")
     print(f"Board written to {site}/ ({len(payload['games'])} games)")
     return 0
 

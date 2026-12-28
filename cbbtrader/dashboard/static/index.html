@@ -32,6 +32,12 @@ button { cursor: pointer; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button:disabled { opacity: .55; cursor: default; }
 .spacer { flex: 1; }
+.tabs button { border-radius: 0; margin: 0; }
+.tabs button:first-child { border-radius: 6px 0 0 6px; }
+.tabs button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.tabs button.on { background: var(--sel); font-weight: 600; }
+tr.grp td { background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; }
+.won { color: var(--good); font-weight: 600; } .lost { color: var(--muted); }
 .status { color: var(--muted); font-size: 12.5px; }
 .status b { color: var(--ink); font-weight: 600; }
 .banner { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
@@ -83,6 +89,7 @@ tr.playrow td.play { background: var(--good-bg); }
 <body>
 <header>
   <h1>CBB Board</h1>
+  <span class="tabs"><button id="tabBoard" class="on">Board</button><button id="tabTracker">Tracker</button></span>
   <select id="source" title="Where the data comes from">
     <option value="live">Live</option>
     <option value="snapshot" id="sourceSnap">Logged feed run</option>
@@ -98,6 +105,8 @@ tr.playrow td.play { background: var(--good-bg); }
   <span class="status" id="status"></span>
 </header>
 <main>
+  <div id="trackerView" hidden></div>
+  <div id="boardView">
   <div id="banner" class="banner" hidden></div>
   <div class="controls" id="controls">
     <label class="model" title="How far the fair spread moves from the market line toward the ratings model. Measured value so far: about 15%, with wide error bars.">Model weight, spreads
@@ -106,7 +115,10 @@ tr.playrow td.play { background: var(--good-bg); }
       <input type="range" id="wt" min="0" max="100" step="5" value="0"><output id="wtOut">0%</output></label>
     <label>Spread edge at least <input type="number" id="smin" value="1" step="0.5"> ¢</label>
     <label>Under edge at least <input type="number" id="umin" value="3" step="0.5"> ¢</label>
+    <label title="A play needs at least this many contracts offered at its price.">At least <input type="number" id="minSize" value="10" step="5" min="0"> contracts</label>
+    <label title="Only flag bets priced inside this range. Narrow it to leave out long shots and near-certainties.">Price <input type="number" id="pmin" value="1" min="1" max="99"> to <input type="number" id="pmax" value="99" min="1" max="99"> ¢</label>
     <label><input type="checkbox" id="onlyPlays"> only games with plays</label>
+    <label title="Games Kalshi lists that no sportsbook has a line for, mostly against lower-division teams. They can never have a play."><input type="checkbox" id="noLine"> games without a sportsbook line</label>
     <label title="Adds fair price, size, volume, resting-order edges, overs and the other Kalshi markets to the game view."><input type="checkbox" id="full"> full detail</label>
   </div>
   <div class="card ladder" id="plays" style="margin-bottom:14px"></div>
@@ -124,6 +136,7 @@ tr.playrow td.play { background: var(--good-bg); }
     <div class="empty" id="empty" hidden></div>
   </div>
   <div id="detail"></div>
+  </div>
 </main>
 <script>
 "use strict";
@@ -146,6 +159,8 @@ const hcap = x => (x > 0 ? "+" : x < 0 ? "-" : "") + Math.abs(x).toFixed(1);
 function derive(d) {
   const ws = d.sliders ? +$("ws").value / 100 : 0, wt = d.sliders ? +$("wt").value / 100 : 0;
   const smin = ($("smin").value || 0) / 100, umin = ($("umin").value || 0) / 100;
+  const minSize = +$("minSize").value || 0, pmin = (+$("pmin").value || 1) / 100, pmax = (+$("pmax").value || 99) / 100;
+  const fits = (price, size) => price !== null && price >= pmin - 1e-9 && price <= pmax + 1e-9 && (size || 0) >= minSize;
   const now = d.clock === "fixed" ? new Date(d.now) : new Date();
   const favOf = (teams, m) => m === null || m === undefined ? null : { team: m >= 0 ? teams[0] : teams[1], by: Math.abs(m) };
   for (const g of d.games) {
@@ -178,12 +193,12 @@ function derive(d) {
         if (s.kind === "spread") {
           const y = r.take_yes, n = r.take_no;
           const side = y !== null && (n === null || y >= n) ? "yes" : n !== null ? "no" : null;
-          if (side && r["take_" + side] >= smin) {
+          if (side && r["take_" + side] >= smin && (side === "yes" ? fits(ask, r.yes_ask_size) : fits(1 - bid, r.yes_bid_size))) {
             r.signal = "take_" + side; r.edge = r["take_" + side];
             r.bet = side === "yes" ? s.team + " -" + r.strike + ": buy Yes at " + ask.toFixed(2)
                                    : s.other + " +" + r.strike + ": buy No at " + (1 - bid).toFixed(2);
           }
-        } else if (r.take_no !== null && r.take_no >= umin) {
+        } else if (r.take_no !== null && r.take_no >= umin && fits(1 - bid, r.yes_bid_size)) {
           r.signal = "take_no"; r.edge = r.take_no;
           r.bet = "Under " + r.strike + ": buy No at " + (1 - bid).toFixed(2);
         }
@@ -308,7 +323,9 @@ function render(d) {
   renderPlays(d, s);
   const body = $("slate").tBodies[0];
   body.replaceChildren();
-  const games = d.games.filter(g => !$("onlyPlays").checked || g.plays > 0);
+  const hasLine = g => [g.spread.source, g.total.source].some(x => x && x !== "kalshi");
+  const hidden = d.games.filter(g => !hasLine(g)).length;
+  const games = d.games.filter(g => (!$("onlyPlays").checked || g.plays > 0) && ($("noLine").checked || hasLine(g)));
   for (const g of games) {
     const tr = el("tr", { class: g.key === st.selected ? "sel" : null },
       el("td", { class: "l" }, tipText(g), g.started ? el("span", { class: "tag", style: "margin-left:6px", text: "started" }) : null),
@@ -327,7 +344,7 @@ function render(d) {
   }
   $("empty").hidden = games.length > 0;
   $("empty").textContent = s.busy && !d.games.length ? "Fetching Kalshi markets, about ten seconds…"
-    : d.games.length ? "No game has a play at these settings."
+    : d.games.length ? ($("onlyPlays").checked ? "No game has a play at these settings." : "No game has a sportsbook line yet. Tick the box above to see the " + hidden + " Kalshi lists.")
     : "Kalshi has no open spread or total markets right now. They open one to two days before tip. Switch to Sample data" + (LOCAL ? " or a Logged feed run" : "") + " to look around.";
   renderDetail(d.games.find(g => g.key === st.selected));
 }
@@ -434,6 +451,59 @@ function extraCard(s) {
   return el("div", { class: "card ladder" }, cap, el("table", {}, el("thead", {}, head), tb));
 }
 
+// --- Tracker: every play the rules flagged, graded by Kalshi's settlement ---
+const pct = (x, se) => x === null || x === undefined ? "" : (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%" + (se !== null && se !== undefined ? " ± " + (se * 100).toFixed(1) : "");
+const cpm = (x, se) => x === null || x === undefined ? "" : cents(x) + (se !== null && se !== undefined ? " ± " + (se * 100).toFixed(1) : "");
+async function loadTracker() {
+  const box = $("trackerView");
+  box.replaceChildren(el("div", { class: "empty", text: "Loading the tracker…" }));
+  let d;
+  try { d = await (await fetch(LOCAL ? "/api/tracker" : "tracker.json?t=" + Date.now())).json(); if (d.error) throw new Error(d.error); }
+  catch (e) { box.replaceChildren(el("div", { class: "empty", text: "No tracker data yet. It appears after the next feed run." })); return; }
+  box.replaceChildren();
+  box.append(el("p", { class: "muted small", text: "One play per side of a game, logged the first time it passes the rules with at least " + d.min_size +
+    " contracts offered, at the Kalshi price then. Each risks " + d.stake + " units including the fee. Results are Kalshi's settlement. CLV is Kalshi's price for the same bet just before tip, less the price logged. The ± treats each day of games as one observation." }));
+  const sb = el("tbody");
+  let group = "";
+  for (const r of d.summary) {
+    if (r.group && r.group !== group) { group = r.group; sb.append(el("tr", { class: "grp" }, el("td", { colspan: "7", text: "By " + group.toLowerCase() }))); }
+    const graded = r.won + r.lost;
+    sb.append(el("tr", {}, el("td", { class: "l" }, r.group ? r.label : el("b", { text: r.label })),
+      el("td", { text: r.plays + (r.open ? " (" + r.open + " open)" : "") }),
+      el("td", { text: graded ? r.won + "-" + r.lost : "" }),
+      el("td", { class: graded ? (r.units >= 0 ? "won" : null) : null, text: graded ? (r.units >= 0 ? "+" : "") + r.units.toFixed(2) + "u" : "" }),
+      el("td", { text: pct(r.roi, r.roi_se) }), el("td", { text: cpm(r.clv, r.clv_se) }),
+      el("td", { text: r.closes ? r.beat_close + " of " + r.closes : "" })));
+  }
+  box.append(el("div", { class: "card ladder", style: "margin-bottom:14px" }, el("table", {}, el("thead", {}, el("tr", {},
+    el("th", { class: "l", text: "" }), el("th", { text: "Plays" }), el("th", { text: "Record" }), el("th", { text: "Units" }),
+    el("th", { text: "Return on risk", title: "Profit per unit risked, graded plays only" }),
+    el("th", { text: "Avg CLV", title: "Closing line value in cents per contract" }), el("th", { text: "Beat the close" }))), sb)));
+  if (!d.plays.length) { box.append(el("div", { class: "empty", text: "No plays logged yet." })); return; }
+  const pb = el("tbody");
+  for (const p of d.plays) {
+    const close = parseFloat(p.close), clv = parseFloat(p.clv), units = parseFloat(p.units);
+    pb.append(el("tr", {}, el("td", { class: "l muted", text: tipText({ tip: p.tip_time }) }), el("td", { class: "l" }, el("b", { text: p.bet })),
+      el("td", { class: "l muted", text: p.teams }), el("td", { text: px(parseFloat(p.price)) }), el("td", { text: fairPx(parseFloat(p.fair)) }),
+      el("td", { text: cents(parseFloat(p.edge)) }), el("td", { text: isNaN(close) ? "" : fairPx(close) }),
+      el("td", { class: isNaN(clv) ? null : clv > 0 ? "won" : "lost", text: isNaN(clv) ? "" : cents(clv) }),
+      el("td", { class: "l " + p.status, text: p.status }),
+      el("td", { class: p.status === "won" ? "won" : "lost", text: p.status === "open" || isNaN(units) ? "" : (units >= 0 ? "+" : "") + units.toFixed(2) + "u" })));
+  }
+  box.append(el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {},
+    el("th", { class: "l", text: "Tip" }), el("th", { class: "l", text: "Bet" }), el("th", { class: "l", text: "Game" }),
+    el("th", { text: "Price" }), el("th", { text: "Fair" }), el("th", { text: "Edge" }), el("th", { text: "Close" }), el("th", { text: "CLV" }),
+    el("th", { class: "l", text: "Result" }), el("th", { text: "Units" }))), pb)));
+}
+function showTab(tracker) {
+  $("trackerView").hidden = !tracker; $("boardView").hidden = tracker;
+  $("tabTracker").classList.toggle("on", tracker); $("tabBoard").classList.toggle("on", !tracker);
+  for (const id of ["source", "refresh", "status"]) $(id).style.visibility = tracker ? "hidden" : "";
+  if (tracker) loadTracker();
+}
+$("tabBoard").addEventListener("click", () => showTab(false));
+$("tabTracker").addEventListener("click", () => showTab(true));
+
 async function refresh(odds) {
   $("refresh").disabled = true;
   if (!LOCAL) return load();
@@ -464,8 +534,8 @@ $("sync").addEventListener("click", () => loadRuns(true));
 $("refresh").addEventListener("click", () => refresh(false));
 $("refreshOdds").addEventListener("click", () => refresh(true));
 for (const id of ["ws", "wt"]) $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "%"; soon(); });
-for (const id of ["smin", "umin"]) $(id).addEventListener("input", soon);
-for (const id of ["onlyPlays", "full"]) $(id).addEventListener("change", () => st.data && render(st.data));
+for (const id of ["smin", "umin", "minSize", "pmin", "pmax"]) $(id).addEventListener("input", soon);
+for (const id of ["onlyPlays", "full", "noLine"]) $(id).addEventListener("change", () => st.data && render(st.data));
 function autoChanged() {
   clearInterval(st.timer);
   if ($("auto").checked) st.timer = setInterval(() => { if ($("source").value === "live") refresh(false); }, 120000);

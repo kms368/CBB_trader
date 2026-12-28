@@ -193,6 +193,13 @@ def snapshot_payload(ref: str, prm: board.Params) -> dict:
             "games": board.board_from_snapshot(rows, prm)}
 
 
+def tracker_payload() -> dict:
+    """The play log as the scheduled run last wrote it to the feed-data branch."""
+    from . import tracker
+    text = _git("show", f"{FEED_REF}:data/tracker/plays.csv")
+    return tracker.payload(list(csv.DictReader(io.StringIO(text))), datetime.now(timezone.utc))
+
+
 # --- HTTP --------------------------------------------------------------------
 
 def _params(q: dict) -> board.Params:
@@ -244,6 +251,8 @@ def make_handler(state: State):
                     if source == "snapshot":
                         return self._json(snapshot_payload(q.get("ref", [""])[0], prm))
                     return self._json(live_payload(state, prm))
+                if url.path == "/api/tracker":
+                    return self._json(tracker_payload())
                 if url.path == "/api/snapshots":
                     return self._json(list_snapshots(q.get("sync", ["0"])[0] == "1"))
                 return self._json({"error": "not found"}, 404)
