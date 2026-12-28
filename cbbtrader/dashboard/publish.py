@@ -19,12 +19,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import feed, kalshi, matching, oddsapi
-from . import board, model, server, tracker
+from . import board, model, orders, server, tracker
 
 
-def collect(now: datetime) -> tuple[dict, list, dict, list, dict]:
-    """(raw Kalshi events by series, odds events, odds quota, model games, errors)."""
-    raw, errors, missed = {}, {}, []
+def collect(now: datetime) -> tuple[dict, list, dict, list, dict, dict]:
+    """(raw Kalshi events by series, odds events, odds quota, model games,
+    errors, the time each of "kalshi" and "odds" was pulled)."""
+    raw, errors, missed, pulled = {}, {}, [], {}
     for i, series in enumerate(board.ALL_SERIES):
         if i:
             time.sleep(1.5)
@@ -35,19 +36,22 @@ def collect(now: datetime) -> tuple[dict, list, dict, list, dict]:
                 raise                           # no board without spreads and totals
             raw[series] = []
             missed.append(board.EXTRA_SERIES[series])
+        if series == kalshi.TOTAL_SERIES:
+            pulled["kalshi"] = datetime.now(timezone.utc)
     if missed:
         errors["extras"] = ", ".join(missed)
     odds_events, quota = [], {}
     if os.environ.get("ODDS_API_KEY"):
         try:
             odds_events, quota = oddsapi.fetch()
+            pulled["odds"] = datetime.now(timezone.utc)
         except Exception as e:
             errors["odds"] = str(e)
     try:
         model_games = model.fetch(now)
     except Exception as e:
         model_games, errors["model"] = [], type(e).__name__
-    return raw, odds_events, quota, model_games, errors
+    return raw, odds_events, quota, model_games, errors, pulled
 
 
 def main(argv=None) -> int:
@@ -58,7 +62,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     now = datetime.now(timezone.utc)
-    raw, odds_events, quota, model_games, errors = collect(now)
+    raw, odds_events, quota, model_games, errors, pulled = collect(now)
     games = kalshi.parse_events(raw[kalshi.SPREAD_SERIES], raw[kalshi.TOTAL_SERIES])
     aliases = matching.load_aliases(args.aliases)
     print(f"Kalshi: {len(games)} games with open spread or total markets")
@@ -92,6 +96,15 @@ def main(argv=None) -> int:
     (site / "sample.json").write_text(json.dumps(server.sample_payload(), separators=(",", ":")))
     shutil.copyfile(server.HERE / "static" / "index.html", site / "index.html")
     (site / ".nojekyll").write_text("")
+    # Trades are identified only from sportsbook lines pulled in this same run.
+    sheet = orders.build(board.build_board(games, odds_events, [], now, None, aliases), now,
+                         kalshi_at=pulled.get("kalshi"), lines_at=pulled.get("odds") if odds_events else None)
+    if sheet["refused"]:
+        print(f"No trades identified: {sheet['refused']}")
+    (site / "orders.json").write_text(json.dumps(sheet, separators=(",", ":")))
+    logged = orders.append_log(Path(args.out) / "orders", sheet) if args.out else 0
+    print(f"Order sheet: {sum(len(g['orders']) for g in sheet['games'])} orders on {len(sheet['games'])} games, "
+          f"{logged} new in the log")
     if args.out:
         try:                                    # a tracker problem must never stop the log or the board
             tracker.update(Path(args.out), site, now)

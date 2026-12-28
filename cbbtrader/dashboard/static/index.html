@@ -34,7 +34,10 @@ button:disabled { opacity: .55; cursor: default; }
 .spacer { flex: 1; }
 .tabs button { border-radius: 0; margin: 0; }
 .tabs button:first-child { border-radius: 6px 0 0 6px; }
-.tabs button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.tabs button + button { border-left: 0; }
+.tabs button:last-child { border-radius: 0 6px 6px 0; }
+.ordgame { margin-bottom: 14px; }
+.tailtag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; }
 .tabs button.on { background: var(--sel); font-weight: 600; }
 tr.grp td { background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; }
 .won { color: var(--good); font-weight: 600; } .lost { color: var(--muted); }
@@ -89,7 +92,7 @@ tr.playrow td.play { background: var(--good-bg); }
 <body>
 <header>
   <h1>CBB Board</h1>
-  <span class="tabs"><button id="tabBoard" class="on">Board</button><button id="tabTracker">Tracker</button></span>
+  <span class="tabs"><button id="tabBoard" class="on">Board</button><button id="tabOrders">Orders</button><button id="tabTracker">Tracker</button></span>
   <select id="source" title="Where the data comes from">
     <option value="live">Live</option>
     <option value="snapshot" id="sourceSnap">Logged feed run</option>
@@ -106,6 +109,7 @@ tr.playrow td.play { background: var(--good-bg); }
 </header>
 <main>
   <div id="trackerView" hidden></div>
+  <div id="ordersView" hidden></div>
   <div id="boardView">
   <div id="banner" class="banner" hidden></div>
   <div class="controls" id="controls">
@@ -495,14 +499,56 @@ async function loadTracker() {
     el("th", { text: "Price" }), el("th", { text: "Fair" }), el("th", { text: "Edge" }), el("th", { text: "Close" }), el("th", { text: "CLV" }),
     el("th", { class: "l", text: "Result" }), el("th", { text: "Units" }))), pb)));
 }
-function showTab(tracker) {
-  $("trackerView").hidden = !tracker; $("boardView").hidden = tracker;
-  $("tabTracker").classList.toggle("on", tracker); $("tabBoard").classList.toggle("on", !tracker);
-  for (const id of ["source", "refresh", "status"]) $(id).style.visibility = tracker ? "hidden" : "";
-  if (tracker) loadTracker();
+// --- Orders: the resting orders the risk rules produce. A list only; nothing is placed. ---
+async function loadOrders() {
+  const box = $("ordersView");
+  box.replaceChildren(el("div", { class: "empty", text: "Loading the order sheet…" }));
+  let d;
+  try { d = await (await fetch(LOCAL ? "/api/orders" : "orders.json?t=" + Date.now())).json(); if (d.error) throw new Error(d.error); }
+  catch (e) { box.replaceChildren(el("div", { class: "empty", text: "No order sheet yet. It appears after the next feed run." })); return; }
+  box.replaceChildren();
+  const now = new Date(), r = d.rules;
+  const age = (now - new Date(d.now)) / 60000;
+  if (age > 20) box.append(el("div", { class: "banner", text: "These prices are " + ago(d.now, now.toISOString()) + " old." }));
+  box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) the first time it appears, to be re-checked after the game. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
+    " a game, split by edge, tails first, and no more than $" + r.per_day + " filled in a day. Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
+  if (d.refused) { box.append(el("div", { class: "banner", text: "No trades identified. " + d.refused + " Trades are only identified when both are pulled together." })); return; }
+  const live = d.games.filter(g => new Date(g.tip) > now);
+  if (!live.length) { box.append(el("div", { class: "empty", text: "No orders: no game with a sportsbook line has an edge worth resting." })); return; }
+  let day = "";
+  for (const g of live) {
+    if (g.day !== day) {
+      day = g.day;
+      const same = live.filter(x => x.day === day);
+      box.append(el("h2", { style: "margin:16px 0 8px", text: new Date(day + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }) +
+        ": " + same.length + " games, $" + Math.round(same.reduce((a, x) => a + x.dollars, 0)) + " if every order fills" }));
+    }
+    const tb = el("tbody");
+    for (const o of g.orders) {
+      tb.append(el("tr", {}, el("td", { class: "l" }, el("b", { text: o.bet }), o.tail ? el("span", { class: "tailtag", text: "tail" }) : null),
+        el("td", { class: "l muted", text: o.kalshi_market }), el("td", { class: "l" }, el("b", { text: "Buy " + (o.buy === "yes" ? "Yes" : "No") })),
+        el("td", {}, el("b", { text: px(o.post) })), el("td", { text: px(o.max_price) }), el("td", { text: String(o.contracts) }),
+        el("td", { text: "$" + o.dollars.toFixed(2) }), el("td", { class: "muted", text: fairPx(o.fair) }), el("td", { class: "pos", text: cents(o.edge) }),
+        el("td", { class: "muted", text: (o.bid === null ? "none" : px(o.bid)) + " / " + (o.ask === null ? "none" : px(o.ask)) })));
+    }
+    box.append(el("div", { class: "card ladder ordgame" }, el("div", { class: "cap" }, el("b", { text: g.teams[0] + " vs " + g.teams[1] }),
+      el("span", { class: "small", style: "margin-left:10px", text: "expires " + tipText(g) + " · $" + g.dollars.toFixed(2) + " at risk" })),
+      el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Bet" }), el("th", { class: "l", text: "Kalshi market" }), el("th", { class: "l", text: "Side" }),
+        el("th", { text: "Post at" }), el("th", { text: "Max price", title: "The highest price that still meets your edge rule after the maker fee" }),
+        el("th", { text: "Contracts" }), el("th", { text: "Cost" }), el("th", { text: "Fair" }), el("th", { text: "Edge" }),
+        el("th", { text: "Bid / ask", title: "Best bid and ask on this side when the sheet was built" }))), tb)));
+  }
 }
-$("tabBoard").addEventListener("click", () => showTab(false));
-$("tabTracker").addEventListener("click", () => showTab(true));
+function showTab(tab) {
+  for (const [name, view] of [["board", "boardView"], ["orders", "ordersView"], ["tracker", "trackerView"]]) $(view).hidden = name !== tab;
+  $("tabBoard").classList.toggle("on", tab === "board"); $("tabOrders").classList.toggle("on", tab === "orders"); $("tabTracker").classList.toggle("on", tab === "tracker");
+  for (const id of ["source", "refresh", "status"]) $(id).style.visibility = tab === "board" ? "" : "hidden";
+  if (tab === "tracker") loadTracker();
+  if (tab === "orders") loadOrders();
+}
+$("tabBoard").addEventListener("click", () => showTab("board"));
+$("tabOrders").addEventListener("click", () => showTab("orders"));
+$("tabTracker").addEventListener("click", () => showTab("tracker"));
 
 async function refresh(odds) {
   $("refresh").disabled = true;

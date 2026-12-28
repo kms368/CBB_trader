@@ -127,10 +127,15 @@ class Grid(unittest.TestCase):
         from unittest import mock
         from cbbtrader.dashboard import publish
         raw = {s: SAMPLE["kalshi"].get(s, []) for s in board.ALL_SERIES}
+        at = datetime.now(timezone.utc)
         with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.object(publish, "collect", return_value=(raw, oddsapi.parse(SAMPLE["odds"]), {}, [], {})):
+                mock.patch.object(publish, "collect", return_value=(
+                    raw, oddsapi.parse(SAMPLE["odds"]), {}, [], {}, {"kalshi": at, "odds": at})):
             publish.main(["--site", tmp + "/site", "--out", tmp + "/log"])
             site = Path(tmp) / "site"
+            sheet = json.loads((site / "orders.json").read_text())
+            self.assertEqual(sheet["refused"], "")
+            self.assertEqual(sheet["kalshi_at"], sheet["lines_at"])
             d = json.loads((site / "board.json").read_text())
             self.assertEqual(len(d["games"]), 4)
             self.assertTrue((site / "index.html").exists() and (site / "sample.json").exists())
