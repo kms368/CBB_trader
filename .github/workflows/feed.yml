@@ -5,16 +5,26 @@ name: Daily feed
 # places no orders. The log goes to the feed-data branch so main holds only
 # code. The page needs Pages turned on once: Settings, Pages, Source: GitHub
 # Actions.
+# Timing: GitHub's own schedule proved unreliable here (one run every 4 to 8
+# hours where every 15 minutes was asked for). So each run starts the next one
+# itself, INTERVAL_MINUTES later, and the hourly schedule is only a backstop
+# that restarts the chain if it ever breaks. Sportsbook lines and Kalshi
+# quotes are always pulled together in the same run.
+# To pause: Actions, Daily feed, "..." menu, Disable workflow. To resume:
+# Enable workflow, then Run workflow.
 on:
   schedule:
-    # Every 15 minutes, off the quarter hours. GitHub delays and drops scheduled
-    # runs under load, worst at the top of the hour, so avoid :00, :15, :30, :45.
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+env:
+  INTERVAL_MINUTES: 10
+
+# One run at a time. A run waiting to start replaces any other waiting run, so
+# a backstop run that arrives while the chain is alive is dropped, not doubled.
 concurrency: feed
 
 jobs:
@@ -70,3 +80,26 @@ jobs:
       - name: Explain a failed publish
         if: failure()
         run: echo "::warning::The board was not published. Turn on GitHub Pages once - Settings, Pages, Source - GitHub Actions."
+
+  # Waits out the interval, then starts the next run. Skipped when a run is
+  # cancelled by hand, so cancelling stops the chain until the backstop fires.
+  next:
+    needs: feed
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+    steps:
+      - name: Wait, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          step=$((INTERVAL_MINUTES * 60))
+          # Aim for the next clock mark, starting 30 seconds early because a
+          # new run takes about that long to reach its first pull.
+          wait=$(( step - $(date +%s) % step - 30 ))
+          if [ "$wait" -lt 120 ]; then wait=$((wait + step)); fi
+          echo "Next run in $wait seconds"
+          sleep "$wait"
+          gh workflow run feed.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

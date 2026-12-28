@@ -17,7 +17,7 @@ Python only. Nothing here places an order yet.
 | `cbbtrader/dashboard/` | The board and the tracker: the web page, the step that publishes it, and the log of flagged plays with grading. |
 | `cbbtrader/backtest/` | The replay: past model numbers, sportsbook lines and Kalshi prices run through the rules and graded. |
 | `.github/workflows/backtest.yml` | Runs the replay on demand and keeps its data and report on the `backtest-data` branch. |
-| `.github/workflows/feed.yml` | Every 15 minutes: runs the feed, commits the log to the `feed-data` branch, and publishes the board. |
+| `.github/workflows/feed.yml` | Every 10 minutes: runs the feed, commits the log to the `feed-data` branch, and publishes the board. |
 
 ## Running it
 
@@ -29,14 +29,19 @@ python3 -m unittest discover -s tests
 Without `ODDS_API_KEY` the feed still logs Kalshi's quotes, centered on
 Kalshi's own prices, and lists no signals.
 
+Each run starts the next one itself, 10 minutes later, because GitHub's own
+schedule fired only every 4 to 8 hours. An hourly schedule restarts the chain
+if it breaks. Sportsbook lines and Kalshi quotes are pulled together in every
+run. To pause it, disable the "Daily feed" workflow on the Actions page.
+
 The scheduled run reads the key from a repository secret named
 `ODDS_API_KEY` (Settings, Secrets and variables, Actions). Each run costs 2
-Odds API credits, so a run every 15 minutes uses 192 a day, about 5,800 a
+Odds API credits, so a run every 10 minutes uses 288 a day, about 8,900 a
 month.
 
 ## The board
 
-The board is a web page. Every 15-minute run rebuilds it and publishes it
+The board is a web page. Every 10-minute run rebuilds it and publishes it
 with GitHub Pages, so opening it is a bookmark:
 
 **https://kms368.github.io/cbb_trader/**
