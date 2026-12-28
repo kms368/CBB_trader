@@ -47,7 +47,7 @@ def load_env(path: Path) -> None:
 class State:
     """Everything fetched, kept in memory so the sliders never trigger a fetch."""
 
-    def __init__(self, odds_max_age_min: float = 15.0):
+    def __init__(self, odds_max_age_min: float = 0.0):
         self.lock = threading.Lock()
         self.busy = False
         self.raw: dict[str, list[dict]] = {}
@@ -196,13 +196,12 @@ def snapshot_payload(ref: str, prm: board.Params) -> dict:
 def orders_payload(state: State) -> dict:
     from . import orders
     with state.lock:
-        raw, odds, at = state.raw, state.odds_events, state.odds_at
+        raw, odds, at, kalshi_at = state.raw, state.odds_events, state.odds_at, state.kalshi_at
     games = kalshi.parse_events(raw.get(kalshi.SPREAD_SERIES, []), raw.get(kalshi.TOTAL_SERIES, []))
     now = datetime.now(timezone.utc)
-    sheet = orders.build(board.build_board(games, odds, [], now, None,
-                                           matching.load_aliases(REPO / "data" / "team_aliases.csv")), now)
-    sheet["lines_at"] = _iso(at)
-    return sheet
+    return orders.build(board.build_board(games, odds, [], now, None,
+                                          matching.load_aliases(REPO / "data" / "team_aliases.csv")), now,
+                        kalshi_at=kalshi_at, lines_at=at if odds else None)
 
 
 def tracker_payload() -> dict:
@@ -291,8 +290,9 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
     ap.add_argument("--no-fetch", action="store_true", help="start without fetching (sample and logged runs only)")
-    ap.add_argument("--odds-max-age", type=float, default=15.0,
-                    help="minutes before a refresh pulls sportsbook lines again (each pull costs 2 credits)")
+    ap.add_argument("--odds-max-age", type=float, default=0.0,
+                    help="minutes a refresh may reuse sportsbook lines. The default 0 pulls them with every "
+                         "Kalshi pull (2 credits each); above 5 the order sheet refuses to identify trades")
     args = ap.parse_args(argv)
 
     load_env(REPO / ".env")

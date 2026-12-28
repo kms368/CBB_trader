@@ -11,10 +11,10 @@ SAMPLE = json.loads((Path(server.HERE) / "sample" / "sample.json").read_text())
 NOW = datetime.fromisoformat(SAMPLE["captured_at"])
 
 
-def sheet(**kw):
+def sheet(kalshi_at=NOW, lines_at=NOW, **kw):
     games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
     b = board.build_board(games, oddsapi.parse(SAMPLE["odds"]), [], NOW)
-    return orders.build(b, NOW, orders.Rules(**kw))
+    return orders.build(b, NOW, orders.Rules(**kw), kalshi_at=kalshi_at, lines_at=lines_at)
 
 
 class Orders(unittest.TestCase):
@@ -52,9 +52,10 @@ class Orders(unittest.TestCase):
     def test_nothing_after_tip_or_without_a_sportsbook_line(self):
         games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
         no_books = board.build_board(games, [], [], NOW)
-        self.assertEqual(orders.build(no_books, NOW)["games"], [])
+        self.assertEqual(orders.build(no_books, NOW, kalshi_at=NOW, lines_at=NOW)["games"], [])
         b = board.build_board(games, oddsapi.parse(SAMPLE["odds"]), [], NOW)
-        self.assertEqual(orders.build(b, datetime.fromisoformat("2027-01-05T00:00:00+00:00"))["games"], [])
+        self.assertEqual(orders.build(b, datetime.fromisoformat("2027-01-05T00:00:00+00:00"),
+                                      kalshi_at=NOW, lines_at=NOW)["games"], [])
 
     def test_strikes_out_counts_across_both_teams_ladders(self):
         games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
@@ -64,6 +65,17 @@ class Orders(unittest.TestCase):
         self.assertEqual(sorted(where[t] for t in spread)[0], 0)
         self.assertEqual(sum(1 for t in spread if where[t] == 0), 1)
         self.assertLess(max(where[t] for t in spread), len(spread))
+
+    def test_no_trades_unless_lines_and_prices_come_from_one_pull(self):
+        from datetime import timedelta
+        self.assertEqual(sheet()["refused"], "")
+        self.assertTrue(sheet(lines_at=NOW - timedelta(minutes=2))["games"])
+        for lines_at in (None, NOW - timedelta(hours=6), NOW - timedelta(minutes=6), NOW + timedelta(minutes=6)):
+            s = sheet(lines_at=lines_at)
+            self.assertEqual(s["games"], [])
+            self.assertTrue(s["refused"])
+        self.assertIn("360 minutes before", sheet(lines_at=NOW - timedelta(hours=6))["refused"])
+        self.assertTrue(sheet(kalshi_at=None)["refused"])
 
     def test_log_keeps_each_trade_as_first_identified(self):
         import csv

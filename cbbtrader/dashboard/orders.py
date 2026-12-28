@@ -144,11 +144,33 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     return out
 
 
-def build(games: list[dict], now: datetime, rules: Rules | None = None) -> dict:
-    """Order sheet for every game that has a sportsbook line and has not tipped."""
+MAX_PULL_GAP = 300      # seconds allowed between the Kalshi pull and the sportsbook pull
+
+
+def same_pull(kalshi_at: datetime | None, lines_at: datetime | None, max_gap: float = MAX_PULL_GAP) -> str:
+    """Empty when the sportsbook lines and the Kalshi prices came from one
+    pull, otherwise the reason no trade may be identified."""
+    if kalshi_at is None:
+        return "No Kalshi prices were pulled."
+    if lines_at is None:
+        return "No sportsbook lines were pulled with these Kalshi prices."
+    gap = (kalshi_at - lines_at).total_seconds()
+    if abs(gap) > max_gap:
+        return (f"The sportsbook lines were pulled {abs(gap) / 60:.0f} minutes "
+                f"{'before' if gap > 0 else 'after'} the Kalshi prices.")
+    return ""
+
+
+def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
+          kalshi_at: datetime | None, lines_at: datetime | None) -> dict:
+    """Order sheet for every game that has a sportsbook line and has not tipped.
+
+    Trades are identified only when the sportsbook lines and the Kalshi prices
+    came from the same pull. Otherwise the sheet is empty and says why."""
     rules = rules or Rules()
     sheet = []
-    for g in games:
+    refused = same_pull(kalshi_at, lines_at)
+    for g in ([] if refused else games):
         tip = datetime.fromisoformat(g["tip"]) if g.get("tip") else None
         if tip is None or tip <= now:
             continue
@@ -160,7 +182,9 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None) -> dict:
                           "has_tail": any(o["tail"] for o in orders),
                           "dollars": round(sum(o["dollars"] for o in orders), 2), "orders": orders})
     sheet.sort(key=lambda s: (s["day"], not s["has_tail"], -s["best_edge"]))
-    return {"now": now.isoformat(timespec="seconds"),
+    iso = lambda t: t.isoformat(timespec="seconds") if t else None
+    return {"now": now.isoformat(timespec="seconds"), "kalshi_at": iso(kalshi_at), "lines_at": iso(lines_at),
+            "refused": refused,
             "rules": {"per_game": rules.per_game, "per_day": rules.per_day,
                       "spread_min": rules.spread_min, "under_min": rules.under_min,
                       "tail_strikes": rules.tail_strikes},
@@ -180,7 +204,7 @@ def log_rows(sheet: dict) -> list[dict]:
     out = []
     for g in sheet["games"]:
         for o in g["orders"]:
-            out.append({"identified_at": sheet["now"], "lines_at": sheet.get("lines_at") or "", "day": g["day"],
+            out.append({"identified_at": sheet.get("kalshi_at") or sheet["now"], "lines_at": sheet.get("lines_at") or "", "day": g["day"],
                         "game": g["key"], "teams": " vs ".join(g["teams"]), "tip_time": g["tip"], "bet": o["bet"],
                         "kalshi_market": o["kalshi_market"], "ticker": o["ticker"], "buy": o["buy"],
                         "post_price": o["post"], "max_price": o["max_price"], "fair": o["fair"], "edge": o["edge"],

@@ -512,6 +512,7 @@ async function loadOrders() {
   if (age > 20) box.append(el("div", { class: "banner", text: "These prices are " + ago(d.now, now.toISOString()) + " old." }));
   box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) the first time it appears, to be re-checked after the game. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
     " a game, split by edge, tails first, and no more than $" + r.per_day + " filled in a day. Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
+  if (d.refused) { box.append(el("div", { class: "banner", text: "No trades identified. " + d.refused + " Trades are only identified when both are pulled together." })); return; }
   const live = d.games.filter(g => new Date(g.tip) > now);
   if (!live.length) { box.append(el("div", { class: "empty", text: "No orders: no game with a sportsbook line has an edge worth resting." })); return; }
   let day = "";
