@@ -204,7 +204,13 @@ From a command line the same three steps are:
 python3 -m cbbtrader.backtest.kalshi_history --out backtest-data
 ODDS_API_KEY=... python3 -m cbbtrader.backtest.oddsapi_history --out backtest-data --max-credits 6000
 python3 -m cbbtrader.backtest.replay --data backtest-data
+python3 -m cbbtrader.backtest.tails --data backtest-data
 ```
+
+The last line is the tail test. It checks Kalshi's prices away from the
+main line against results, by how many strikes out, which side, and long
+shot or favourite, and writes `tails-report.md` next to the replay report.
+The Backtest workflow runs it too.
 
 ## Not built yet
 
