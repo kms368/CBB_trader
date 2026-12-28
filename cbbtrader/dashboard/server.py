@@ -193,6 +193,18 @@ def snapshot_payload(ref: str, prm: board.Params) -> dict:
             "games": board.board_from_snapshot(rows, prm)}
 
 
+def orders_payload(state: State) -> dict:
+    from . import orders
+    with state.lock:
+        raw, odds, at = state.raw, state.odds_events, state.odds_at
+    games = kalshi.parse_events(raw.get(kalshi.SPREAD_SERIES, []), raw.get(kalshi.TOTAL_SERIES, []))
+    now = datetime.now(timezone.utc)
+    sheet = orders.build(board.build_board(games, odds, [], now, None,
+                                           matching.load_aliases(REPO / "data" / "team_aliases.csv")), now)
+    sheet["lines_at"] = _iso(at)
+    return sheet
+
+
 def tracker_payload() -> dict:
     """The play log as the scheduled run last wrote it to the feed-data branch."""
     from . import tracker
@@ -251,6 +263,8 @@ def make_handler(state: State):
                     if source == "snapshot":
                         return self._json(snapshot_payload(q.get("ref", [""])[0], prm))
                     return self._json(live_payload(state, prm))
+                if url.path == "/api/orders":
+                    return self._json(orders_payload(state))
                 if url.path == "/api/tracker":
                     return self._json(tracker_payload())
                 if url.path == "/api/snapshots":

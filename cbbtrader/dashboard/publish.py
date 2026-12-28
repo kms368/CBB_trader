@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import feed, kalshi, matching, oddsapi
-from . import board, model, server, tracker
+from . import board, model, orders, server, tracker
 
 
 def collect(now: datetime) -> tuple[dict, list, dict, list, dict]:
@@ -92,6 +92,12 @@ def main(argv=None) -> int:
     (site / "sample.json").write_text(json.dumps(server.sample_payload(), separators=(",", ":")))
     shutil.copyfile(server.HERE / "static" / "index.html", site / "index.html")
     (site / ".nojekyll").write_text("")
+    sheet = orders.build(board.build_board(games, odds_events, [], now, None, aliases), now)
+    sheet["lines_at"] = stamp if odds_events else None
+    (site / "orders.json").write_text(json.dumps(sheet, separators=(",", ":")))
+    logged = orders.append_log(Path(args.out) / "orders", sheet) if args.out else 0
+    print(f"Order sheet: {sum(len(g['orders']) for g in sheet['games'])} orders on {len(sheet['games'])} games, "
+          f"{logged} new in the log")
     if args.out:
         try:                                    # a tracker problem must never stop the log or the board
             tracker.update(Path(args.out), site, now)

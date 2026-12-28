@@ -60,6 +60,12 @@ is public, like this repository. It holds prices only, never a key.
   the price range box can leave out long shots and near-certainties. Games
   with no sportsbook line (mostly lower-division opponents) are hidden unless
   you tick their box.
+- **Orders tab.** The resting orders the risk rules identify, game by game:
+  at most $100 a game split by edge across its spread and under lines, tails
+  first, orders that would post one cent above the best bid and cancel at
+  tip, and a $400 a day limit on fills. Nothing is placed. Each order is
+  written once, as first identified, to `data/orders/<day>.csv` on the
+  `feed-data` branch, with empty columns for the re-check after the game.
 - **Tracker tab.** Every play the rules flagged, graded. One play per side of
   a game, logged the first time it passes the rules in a feed run, at the
   Kalshi price then, risking 0.5 units including the fee. Results are
