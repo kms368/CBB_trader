@@ -74,7 +74,8 @@ is public, like this repository. It holds prices only, never a key.
   Trades are identified only from sportsbook lines pulled in the same run as
   the Kalshi prices. If the sportsbook pull failed, or the two pulls are more
   than five minutes apart, the sheet is empty and says why.
-  No order is posted below 6 cents. Only sides marked consensus yes get
+  No order is posted below 6 cents, and below 50 cents an order risks only
+  what would win $100 (about $14 at 12 cents). Only sides marked consensus yes get
   orders: all three ratings systems in the model file (KenPom, EvanMiya,
   Barttorvik) on that side of the sportsbook line, worked out each run against
   the lines just pulled. The model file is used for that mark only; fair

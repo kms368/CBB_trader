@@ -47,7 +47,7 @@ class Orders(unittest.TestCase):
                 self.assertAlmostEqual(o["dollars"], round(o["contracts"] * cost, 2), places=2)
 
     def test_tails_come_first_and_money_follows_edge(self):
-        for g in sheet()["games"]:
+        for g in sheet(win_cap_under=0.0)["games"]:         # before the long-shot cap, which cuts by price
             tails = [o["tail"] for o in g["orders"]]
             self.assertEqual(tails, sorted(tails, reverse=True))
             for a in g["orders"]:
@@ -125,6 +125,20 @@ class Orders(unittest.TestCase):
         gap = model.parse(text.replace(",-6,-8,-7.5,", ",-6,,-7.5,").replace(",148,149,145", ",148,,145"), NOW)[0]
         self.assertEqual(model.consensus(gap, names, "a", "b", 5.5, 150)["spread"]["a"], None)
         self.assertEqual(model.consensus(gap, names, "a", "b", 5.5, 150)["under"], None)
+
+    def test_long_shots_risk_only_what_wins_100(self):
+        free = {(g["key"], o["ticker"], o["buy"]): o for g in sheet(win_cap_under=0.0)["games"] for o in g["orders"]}
+        capped = {(g["key"], o["ticker"], o["buy"]): o for g in sheet()["games"] for o in g["orders"]}
+        cut = 0
+        for k, o in capped.items():
+            if o["post"] < 0.50:
+                self.assertLessEqual(o["dollars"], 100 * o["post"] / (1 - o["post"]) + 1e-6)
+                self.assertLessEqual(o["contracts"] * (1 - o["post"]), 100 + 1e-6)      # wins at most $100
+                cut += o["dollars"] < free[k]["dollars"]
+            else:
+                self.assertEqual(o["dollars"], free[k]["dollars"])                     # the rest are unchanged
+        self.assertTrue(cut)
+        self.assertEqual(orders.Rules().win_cap, 100.0)
 
     def test_nothing_is_posted_below_the_minimum_price(self):
         self.assertEqual(orders.Rules().min_price, 0.06)

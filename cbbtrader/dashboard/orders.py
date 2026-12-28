@@ -23,6 +23,9 @@ Choices made here to turn that into orders (not his, and easy to change):
   - Dollars are rounded to the nearest $5 and contracts rounded down.
   - Only sides the model file marks consensus yes get orders: all three
     ratings systems on that side of the sportsbook line (Rules.need_consensus).
+  - Below 50 cents an order risks at most what would win $100 (risk =
+    100 x price / (1 - price)). The dollars this frees are not moved to the
+    game's other orders.
   - No order is posted below Rules.min_price (6 cents). Contracts follow from the
     per-game dollars alone.
 """
@@ -44,6 +47,8 @@ class Rules:
     per_day: float = 400.0
     min_price: float = 0.06         # never buy a side priced at 1 to 5 cents
     need_consensus: bool = True     # only sides where all three ratings systems agree
+    win_cap: float = 100.0          # below win_cap_under, risk no more than wins this much
+    win_cap_under: float = 0.50
     spread_min: float = 0.01        # edge per contract after the maker fee
     under_min: float = 0.03
     tail_strikes: int = 3
@@ -53,7 +58,8 @@ class Rules:
     def tag(self) -> str:
         """Names the rule set in the log, so rows written under other rules can be told apart."""
         return (f"game{self.per_game:g}-min{round(self.min_price * 100)}c-"
-                f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}")
+                f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}-"
+                f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c")
 
 
 def maker_edge(fair: float, price: float) -> float:
@@ -157,6 +163,8 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     out = []
     for c in picks:
         dollars = rules.round_to * round(rules.per_game * c["edge"] / total / rules.round_to)
+        if c["post"] < rules.win_cap_under:          # a long shot risks only what would win win_cap
+            dollars = min(dollars, rules.win_cap * c["post"] / (1.0 - c["post"]))
         cost = c["post"] + p.fee_per_contract(c["post"], maker=True)
         contracts = math.floor(dollars / cost + 1e-9)
         if contracts < 1:
