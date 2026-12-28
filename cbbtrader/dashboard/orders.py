@@ -21,6 +21,13 @@ Choices made here to turn that into orders (not his, and easy to change):
   - A game gets at most MAX_ORDERS orders: on each side of the spread and on
     the unders, the best tail line and the best line nearer the middle.
   - Dollars are rounded to the nearest $5 and contracts rounded down.
+  - Only sides the model file marks consensus yes get orders: all three
+    ratings systems on that side of the sportsbook line (Rules.need_consensus).
+  - Below 50 cents an order risks at most what would win $100 (risk =
+    100 x price / (1 - price)). The dollars this frees are not moved to the
+    game's other orders.
+  - No order is posted below Rules.min_price (6 cents). Contracts follow from the
+    per-game dollars alone.
 """
 from __future__ import annotations
 
@@ -38,11 +45,21 @@ from .model import _ET
 class Rules:
     per_game: float = 100.0
     per_day: float = 400.0
+    min_price: float = 0.06         # never buy a side priced at 1 to 5 cents
+    need_consensus: bool = True     # only sides where all three ratings systems agree
+    win_cap: float = 100.0          # below win_cap_under, risk no more than wins this much
+    win_cap_under: float = 0.50
     spread_min: float = 0.01        # edge per contract after the maker fee
     under_min: float = 0.03
     tail_strikes: int = 3
     max_orders: int = 4
     round_to: float = 5.0
+
+    def tag(self) -> str:
+        """Names the rule set in the log, so rows written under other rules can be told apart."""
+        return (f"game{self.per_game:g}-min{round(self.min_price * 100)}c-"
+                f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}-"
+                f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c")
 
 
 def maker_edge(fair: float, price: float) -> float:
@@ -100,7 +117,7 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
         for buy, fair, bid, ask in sides:
             post = round((bid or 0.0) + 0.01, 2)
             top = max_price(fair, minimum)
-            if top is None or post > top or (ask is not None and post >= ask):
+            if top is None or post > top or post < rules.min_price - 1e-9 or (ask is not None and post >= ask):
                 continue
             edge = maker_edge(fair, post)
             if best is None or edge > best["edge"]:
@@ -121,6 +138,14 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
     return out
 
 
+def agreed(game: dict, order: dict) -> bool:
+    """Is the side this order backs marked consensus yes for the game?"""
+    marks = game.get("consensus") or {}
+    if order["kind"] == "total":
+        return marks.get("under") is True
+    return (marks.get("spread") or {}).get(order["side"]) is True
+
+
 def game_orders(game: dict, rules: Rules) -> list[dict]:
     """The orders for one game, sized to the per-game limit."""
     groups: dict[tuple, list[dict]] = {}
@@ -128,6 +153,8 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     for s in game["sections"]:
         if s["kind"] in ("spread", "total"):
             for c in _candidates(s, rules, where):
+                if rules.need_consensus and not agreed(game, c):
+                    continue
                 groups.setdefault((c["side"], c["tail"]), []).append(c)
     picks = [max(g, key=lambda c: c["edge"]) for g in groups.values()]
     picks.sort(key=lambda c: (not c["tail"], -c["edge"]))          # tails first, then by edge
@@ -136,6 +163,8 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     out = []
     for c in picks:
         dollars = rules.round_to * round(rules.per_game * c["edge"] / total / rules.round_to)
+        if c["post"] < rules.win_cap_under:          # a long shot risks only what would win win_cap
+            dollars = min(dollars, rules.win_cap * c["post"] / (1.0 - c["post"]))
         cost = c["post"] + p.fee_per_contract(c["post"], maker=True)
         contracts = math.floor(dollars / cost + 1e-9)
         if contracts < 1:
@@ -185,7 +214,8 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
     iso = lambda t: t.isoformat(timespec="seconds") if t else None
     return {"now": now.isoformat(timespec="seconds"), "kalshi_at": iso(kalshi_at), "lines_at": iso(lines_at),
             "refused": refused,
-            "rules": {"per_game": rules.per_game, "per_day": rules.per_day,
+            "rules": {"per_game": rules.per_game, "per_day": rules.per_day, "min_price": rules.min_price,
+                      "need_consensus": rules.need_consensus, "tag": rules.tag(),
                       "spread_min": rules.spread_min, "under_min": rules.under_min,
                       "tail_strikes": rules.tail_strikes},
             "games": sheet}
@@ -195,7 +225,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "filled", "result", "profit"]
+              "strikes_out", "tail", "rules", "filled", "result", "profit"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
@@ -211,31 +241,41 @@ def log_rows(sheet: dict) -> list[dict]:
                         "contracts": o["contracts"], "dollars": o["dollars"],
                         "bid": "" if o["bid"] is None else o["bid"], "ask": "" if o["ask"] is None else o["ask"],
                         "strikes_out": o["strikes_out"], "tail": "yes" if o["tail"] else "no",
+                        "rules": sheet.get("rules", {}).get("tag", ""),
                         "filled": "", "result": "", "profit": ""})
     return out
 
 
 def append_log(folder: Path, sheet: dict) -> int:
-    """Add the sheet's orders to folder/<day>.csv, one file per game day. An
-    order already logged (same game, contract and side) is left as first
-    written, so the log shows each trade as it was first identified."""
+    """Add the sheet's orders to folder/<day>.csv, one file per game day.
+
+    A game is logged once, with the whole set of orders from the first run
+    that identified any, so the log never holds more than the per-game limit
+    for a game. When the rules change, rows written under the old rules for
+    games that have not tipped are dropped, and those games are identified
+    again under the new ones. Rows for games already played are history and
+    stay, with the rules they were written under."""
     added = 0
+    tag = sheet.get("rules", {}).get("tag", "")
     by_day: dict[str, list[dict]] = {}
     for r in log_rows(sheet):
         by_day.setdefault(r["day"], []).append(r)
-    for day, rows in by_day.items():
+    days = set(by_day) | ({p.stem for p in folder.glob("*.csv")} if folder.exists() else set())
+    for day in sorted(days):
         path = folder / f"{day}.csv"
         old = []
         if path.exists():
             with path.open(newline="") as f:
                 old = list(csv.DictReader(f))
-        have = {(r["game"], r["ticker"], r["buy"]) for r in old}
-        new = [r for r in rows if (r["game"], r["ticker"], r["buy"]) not in have]
-        if new:
+        keep = [r for r in old if r.get("rules", "") == tag or r.get("filled")
+                or datetime.fromisoformat(r["tip_time"]) <= datetime.fromisoformat(sheet["now"])]
+        have = {r["game"] for r in keep}
+        new = [r for r in by_day.get(day, []) if r["game"] not in have]
+        if new or len(keep) != len(old):
             folder.mkdir(parents=True, exist_ok=True)
             with path.open("w", newline="") as f:
-                w = csv.DictWriter(f, LOG_FIELDS, extrasaction="ignore")
+                w = csv.DictWriter(f, LOG_FIELDS, extrasaction="ignore", restval="")
                 w.writeheader()
-                w.writerows(old + new)
+                w.writerows(keep + new)
             added += len(new)
     return added

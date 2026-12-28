@@ -11,10 +11,20 @@ SAMPLE = json.loads((Path(server.HERE) / "sample" / "sample.json").read_text())
 NOW = datetime.fromisoformat(SAMPLE["captured_at"])
 
 
-def sheet(kalshi_at=NOW, lines_at=NOW, **kw):
+def games_board(marks=None):
+    """The sample board. `marks` sets every game's consensus marks: the sample
+    has no ratings, so on its own every mark is None."""
     games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
     b = board.build_board(games, oddsapi.parse(SAMPLE["odds"]), [], NOW)
-    return orders.build(b, NOW, orders.Rules(**kw), kalshi_at=kalshi_at, lines_at=lines_at)
+    for g in b:
+        if marks is not None:
+            g["consensus"] = marks(g)
+    return b
+
+
+def sheet(kalshi_at=NOW, lines_at=NOW, marks=None, **kw):
+    kw.setdefault("need_consensus", marks is not None)     # most tests are about the other rules
+    return orders.build(games_board(marks), NOW, orders.Rules(**kw), kalshi_at=kalshi_at, lines_at=lines_at)
 
 
 class Orders(unittest.TestCase):
@@ -37,7 +47,7 @@ class Orders(unittest.TestCase):
                 self.assertAlmostEqual(o["dollars"], round(o["contracts"] * cost, 2), places=2)
 
     def test_tails_come_first_and_money_follows_edge(self):
-        for g in sheet()["games"]:
+        for g in sheet(win_cap_under=0.0)["games"]:         # before the long-shot cap, which cuts by price
             tails = [o["tail"] for o in g["orders"]]
             self.assertEqual(tails, sorted(tails, reverse=True))
             for a in g["orders"]:
@@ -77,6 +87,101 @@ class Orders(unittest.TestCase):
         self.assertIn("360 minutes before", sheet(lines_at=NOW - timedelta(hours=6))["refused"])
         self.assertTrue(sheet(kalshi_at=None)["refused"])
 
+    def test_only_consensus_yes_sides_get_orders(self):
+        self.assertTrue(orders.Rules().need_consensus)
+        everything = sheet()
+        sides = {(g["key"], o["side"]) for g in everything["games"] for o in g["orders"]}
+        self.assertTrue(any(s == "Under" for _, s in sides) and any(s != "Under" for _, s in sides))
+        # No ratings at all: nothing is identified.
+        self.assertEqual(sheet(need_consensus=True)["games"], [])
+        # Only the first team of each game is marked yes.
+        first = sheet(marks=lambda g: {"spread": {g["teams"][0]: True, g["teams"][1]: False}, "under": False})
+        got = {(g["key"], o["side"]) for g in first["games"] for o in g["orders"]}
+        self.assertTrue(got)
+        self.assertEqual(got, {(k, s) for k, s in sides if s != "Under" and s == dict(
+            (g["key"], g["teams"][0]) for g in games_board())[k]})
+        for g in first["games"]:
+            self.assertLessEqual(g["dollars"], 100 + 5)
+        # Only unders marked yes.
+        under = sheet(marks=lambda g: {"spread": {t: None for t in g["teams"]}, "under": True})
+        self.assertEqual({o["side"] for g in under["games"] for o in g["orders"]}, {"Under"})
+
+    def test_consensus_mark_follows_the_three_ratings_systems(self):
+        from cbbtrader.dashboard import model
+        text = ("Game,Team,Game Time,market_spread,model_spread,spread_kenpom,spread_evanmiya,spread_barttorvik,"
+                "market_total,model_total,projected_total_kenpom,projected_total_evanmiya,projected_total_barttorvik\n"
+                "A vs. B,A,Dec 28 07:00PM ET,-5.5,-7,-6,-8,-7.5,150,146,148,149,145\n"
+                "A vs. B,B,Dec 28 07:00PM ET,5.5,7,6,8,7.5,150,146,148,149,145\n")
+        mg = model.parse(text, NOW)[0]
+        names = {"a": "A", "b": "B"}
+        self.assertEqual(model.consensus(mg, names, "a", "b", 5.5, 150),
+                         {"spread": {"a": True, "b": False}, "under": True})
+        self.assertEqual(model.consensus(mg, names, "a", "b", 7.0, 148.5),        # the systems straddle both lines
+                         {"spread": {"a": False, "b": False}, "under": False})
+        self.assertEqual(model.consensus(mg, names, "a", "b", 9.0, 140),
+                         {"spread": {"a": False, "b": True}, "under": False})
+        self.assertEqual(model.consensus(None, names, "a", "b", 5.5, 150),
+                         {"spread": {"a": None, "b": None}, "under": None})
+        gap = model.parse(text.replace(",-6,-8,-7.5,", ",-6,,-7.5,").replace(",148,149,145", ",148,,145"), NOW)[0]
+        self.assertEqual(model.consensus(gap, names, "a", "b", 5.5, 150)["spread"]["a"], None)
+        self.assertEqual(model.consensus(gap, names, "a", "b", 5.5, 150)["under"], None)
+
+    def test_long_shots_risk_only_what_wins_100(self):
+        free = {(g["key"], o["ticker"], o["buy"]): o for g in sheet(win_cap_under=0.0)["games"] for o in g["orders"]}
+        capped = {(g["key"], o["ticker"], o["buy"]): o for g in sheet()["games"] for o in g["orders"]}
+        cut = 0
+        for k, o in capped.items():
+            if o["post"] < 0.50:
+                self.assertLessEqual(o["dollars"], 100 * o["post"] / (1 - o["post"]) + 1e-6)
+                self.assertLessEqual(o["contracts"] * (1 - o["post"]), 100 + 1e-6)      # wins at most $100
+                cut += o["dollars"] < free[k]["dollars"]
+            else:
+                self.assertEqual(o["dollars"], free[k]["dollars"])                     # the rest are unchanged
+        self.assertTrue(cut)
+        self.assertEqual(orders.Rules().win_cap, 100.0)
+
+    def test_nothing_is_posted_below_the_minimum_price(self):
+        self.assertEqual(orders.Rules().min_price, 0.06)
+        loose = [o["post"] for g in sheet(min_price=0.0)["games"] for o in g["orders"]]
+        floor = sorted(loose)[len(loose) // 2]                      # a floor that bites on the sample
+        self.assertTrue(any(x < floor for x in loose))
+        tight = sheet(min_price=floor)
+        self.assertTrue(tight["games"])
+        for g in tight["games"]:
+            self.assertTrue(all(o["post"] >= floor for o in g["orders"]))
+            self.assertLessEqual(g["dollars"], 100 + 5)
+
+    def test_log_holds_a_game_once_and_starts_over_when_rules_change(self):
+        import csv
+        import tempfile
+        read = lambda tmp: [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.read_text().splitlines())]
+        old = sheet(min_price=0.0)
+        posts = sorted(o["post"] for g in old["games"] for o in g["orders"])
+        floor = posts[len(posts) // 2]
+        with tempfile.TemporaryDirectory() as tmp:
+            orders.append_log(Path(tmp), old)
+            # Same rules, different lines on a later run: nothing is added to a logged game.
+            later = sheet(min_price=0.0)
+            for g in later["games"]:
+                for o in g["orders"]:
+                    o["ticker"] += "-LATER"
+            self.assertEqual(orders.append_log(Path(tmp), later), 0)
+            # New rules: games that have not tipped are identified again under them.
+            orders.append_log(Path(tmp), sheet(min_price=floor))
+            rows = read(tmp)
+            self.assertTrue(rows)
+            self.assertTrue(all(float(r["post_price"]) >= floor for r in rows))
+            self.assertEqual({r["rules"] for r in rows}, {orders.Rules(min_price=floor, need_consensus=False).tag()})
+            per_game = {}
+            for r in rows:
+                per_game[r["game"]] = per_game.get(r["game"], 0) + float(r["dollars"])
+            self.assertTrue(all(v <= 105 for v in per_game.values()))
+            # Once the games have tipped, a rule change leaves their rows alone.
+            after = sheet()
+            after["now"] = "2027-06-01T00:00:00+00:00"
+            orders.append_log(Path(tmp), after)
+            self.assertEqual(read(tmp), rows)
+
     def test_log_keeps_each_trade_as_first_identified(self):
         import csv
         import tempfile
@@ -90,7 +195,7 @@ class Orders(unittest.TestCase):
                 for o in g["orders"]:
                     o["post"] = 0.99
             self.assertEqual(orders.append_log(Path(tmp), later), 0)
-            rows = [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.open())]
+            rows = [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.read_text().splitlines())]
             self.assertEqual(len(rows), n)
             self.assertTrue(all(r["identified_at"] == s1["now"] and r["post_price"] != "0.99" for r in rows))
             self.assertTrue(all(r["filled"] == r["result"] == r["profit"] == "" for r in rows))

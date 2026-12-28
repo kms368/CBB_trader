@@ -97,7 +97,8 @@ def main(argv=None) -> int:
     shutil.copyfile(server.HERE / "static" / "index.html", site / "index.html")
     (site / ".nojekyll").write_text("")
     # Trades are identified only from sportsbook lines pulled in this same run.
-    sheet = orders.build(board.build_board(games, odds_events, [], now, None, aliases), now,
+    # The model file is used only for its consensus mark; fair prices stay on the sportsbook line.
+    sheet = orders.build(board.build_board(games, odds_events, model_games, now, None, aliases), now,
                          kalshi_at=pulled.get("kalshi"), lines_at=pulled.get("odds") if odds_events else None)
     if sheet["refused"]:
         print(f"No trades identified: {sheet['refused']}")
