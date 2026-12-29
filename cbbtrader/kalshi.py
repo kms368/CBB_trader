@@ -107,6 +107,8 @@ def parse_events(spread_events: list[dict], total_events: list[dict]) -> list[Ga
             key = ev["event_ticker"].split("-", 1)[-1]
             title = _TITLE_SUFFIX_RE.sub("", ev.get("title", ""))
             parts = [t.strip() for t in title.split(" vs ")]
+            if len(parts) == 2 and ": " in parts[0]:
+                parts[0] = parts[0].split(": ", 1)[1].strip()   # "First Four: Texas vs ..." names an event
             if len(parts) != 2:
                 continue
             g = games.setdefault(key, Game(key=key, teams=(parts[0], parts[1]), when=None))

@@ -249,7 +249,8 @@ def build_games(openers: list[Opener], kalshi: dict[str, KalshiGame], bars: dict
         # Kalshi closes a game's markets when it ends, about 2h15m after tip.
         when = g.close - timedelta(hours=2, minutes=15)
         near = [e for e in events if abs(e.commence - when) <= timedelta(hours=8)]
-        hit = match_game(SimpleNamespace(teams=g.teams, when=when), near, aliases, window_hours=8.0)
+        hit = match_game(SimpleNamespace(teams=g.teams, when=when), near, aliases, window_hours=8.0,
+                         allow_one=True)
         # A one-name match is accepted only when the tip times also agree closely.
         loose = hit and hit[2] == "one" and abs(hit[0].commence - when) <= timedelta(minutes=45)
         if not hit or not (hit[2] == "both" or loose) or hit[0].opener.event_id in used:

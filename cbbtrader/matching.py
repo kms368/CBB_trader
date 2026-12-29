@@ -18,6 +18,23 @@ _WORDS = {"st": "state", "u": "university", "univ": "university", "mt": "mount",
           "so": "southern", "intl": "international"}
 
 
+# Words that start a different school's name when they follow a shorter one:
+# "Delaware" is not "Delaware St", "Texas" is not "Texas Tech".
+_QUALIFIERS = {"state", "tech", "am", "a", "and", "central", "southern", "northern", "eastern",
+               "western", "christian", "baptist", "international", "valley", "poly", "pacific",
+               "atlantic", "gulf", "upstate", "wesleyan", "lutheran", "methodist", "college",
+               "city", "coast", "at", "of", "saint", "mount", "north", "south", "east", "west"}
+
+
+def _prefix_fit(k: list[str], o: list[str]) -> float | None:
+    """Score when the Kalshi name is the start of the Odds API name, else None."""
+    if not k or o[:len(k)] != k or len(o) <= len(k):
+        return None
+    if o[len(k)] in _QUALIFIERS:
+        return 0.3                                  # a longer school name, not a nickname
+    return 1.0 - 0.01 * (len(o) - len(k))           # fewer nickname words is a closer fit
+
+
 def tokens(name: str) -> list[str]:
     name = name.lower().replace("&", " and ").replace("'", "")
     raw = re.findall(r"[a-z0-9]+", name)
@@ -37,12 +54,12 @@ def team_score(kalshi: str, odds: str, aliases: dict[str, str] | None = None) ->
     k, o = tokens(kalshi), tokens(odds)
     if not k or not o:
         return 0.0
-    if o[:len(k)] == k and len(o) > len(k):
-        return 1.0 - 0.01 * (len(o) - len(k))       # fewer nickname words is a closer fit
-    k2 = tokens(re.sub(r"\(.*?\)", "", kalshi))
-    o2 = tokens(re.sub(r"\(.*?\)", "", odds))
-    if k2 and o2[:len(k2)] == k2 and len(o2) > len(k2):
-        return 0.9 - 0.01 * (len(o2) - len(k2))
+    fit = _prefix_fit(k, o)
+    if fit is not None:
+        return fit
+    fit = _prefix_fit(tokens(re.sub(r"\(.*?\)", "", kalshi)), tokens(re.sub(r"\(.*?\)", "", odds)))
+    if fit is not None:
+        return fit - 0.1 if fit > 0.5 else fit
     if len(k) == 1 and len(o) > 2:                  # initials, e.g. FDU
         for cut in (1, 2):
             initials = "".join(w[0] for w in o[:-cut])
@@ -62,12 +79,14 @@ def load_aliases(path: str | Path) -> dict[str, str]:
 
 
 def match_game(game, odds_events, aliases=None, window_hours: float = 12.0,
-               strong: float = 0.85):
+               strong: float = 0.85, allow_one: bool = False):
     """Returns (odds_event, home_is_first, quality) or None.
 
     home_is_first says whether the Odds API home team is game.teams[0].
-    quality is "both" when both names line up, "one" when one lines up, it
-    lines up with no other game in the window, and the times agree.
+    quality is "both" when both names line up. With allow_one, a game where
+    only one name lines up, with no other game in the window, comes back as
+    "one". That is a guess, not a match: the live feed never prices off it
+    (it once paired Georgian Court vs Delaware with Delaware St. vs Rutgers).
     """
     a, b = game.teams
     cands = []
@@ -84,6 +103,20 @@ def match_game(game, odds_events, aliases=None, window_hours: float = 12.0,
     if both and (len(both) == 1 or both[0][0] > both[1][0]):
         return both[0][2], both[0][3], "both"
     one = [c for c in cands if c[1] >= strong]
-    if not both and len(one) == 1 and one[0][0] >= 0.3:
+    if allow_one and not both and len(one) == 1 and one[0][0] >= 0.3:
         return one[0][2], one[0][3], "one"
     return None
+
+
+def nearest_games(game, odds_events, aliases=None, hours: float = 3.0, limit: int = 3) -> list[str]:
+    """Sportsbook games near the Kalshi game's time, closest names first, as
+    "Away @ Home". For the run log, so a missing pairing can be added to the
+    alias file from the names the sportsbook feed really uses."""
+    scored = []
+    for ev in odds_events:
+        if game.when is not None and abs(ev.commence - game.when) > timedelta(hours=hours + 3):
+            continue                                # Kalshi's time can be the game's end, so look wide
+        best = max(team_score(t, o, aliases) for t in game.teams for o in (ev.home, ev.away))
+        if best >= 0.5:
+            scored.append((best, f"{ev.away} @ {ev.home}"))
+    return [label for _, label in sorted(scored, reverse=True)[:limit]]
