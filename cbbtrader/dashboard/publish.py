@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import feed, kalshi, matching, oddsapi
-from . import board, model, orders, server, tracker
+from . import board, model, orders, recheck, server, tracker
 
 
 def collect(now: datetime) -> tuple[dict, list, dict, list, dict, dict]:
@@ -102,8 +102,15 @@ def main(argv=None) -> int:
                          kalshi_at=pulled.get("kalshi"), lines_at=pulled.get("odds") if odds_events else None)
     if sheet["refused"]:
         print(f"No trades identified: {sheet['refused']}")
-    (site / "orders.json").write_text(json.dumps(sheet, separators=(",", ":")))
     logged = orders.append_log(Path(args.out) / "orders", sheet) if args.out else 0
+    if args.out:
+        try:                                    # the re-check must never stop the log or the board
+            n = recheck.update(Path(args.out) / "orders", now)
+            sheet["recheck"] = recheck.summary(Path(args.out) / "orders")
+            print(f"Re-check: {n} orders checked so far")
+        except Exception as e:
+            print(f"  problem with re-check: {type(e).__name__}: {e}")
+    (site / "orders.json").write_text(json.dumps(sheet, separators=(",", ":")))
     print(f"Order sheet: {sum(len(g['orders']) for g in sheet['games'])} orders on {len(sheet['games'])} games, "
           f"{logged} new in the log")
     if args.out:

@@ -513,6 +513,19 @@ async function loadOrders() {
   box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) the first time it appears, to be re-checked after the game. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
     " a game, split by edge, tails first, and no more than $" + r.per_day + " filled in a day. Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
   if (d.refused) { box.append(el("div", { class: "banner", text: "No trades identified. " + d.refused + " Trades are only identified when both are pulled together." })); return; }
+  const days = (d.recheck && d.recheck.days) || [];
+  if (days.length) {
+    const tb = el("tbody");
+    for (const x of days.slice().reverse()) {
+      tb.append(el("tr", {}, el("td", { class: "l", text: x.day }), el("td", { text: String(x.orders) }),
+        el("td", { text: x.filled + " of " + x.checked }), el("td", { text: "$" + x.dollars_filled.toFixed(0) }),
+        el("td", { text: "$" + x.dollars_counted.toFixed(0) }), el("td", { text: x.won + "-" + x.lost + (x.pending ? " (" + x.pending + " pending)" : "") }),
+        el("td", { class: x.profit >= 0 ? "won" : "lost", text: (x.profit >= 0 ? "+$" : "-$") + Math.abs(x.profit).toFixed(2) })));
+    }
+    box.append(el("h3", { text: "Re-check after the games" }), el("p", { class: "muted small", text: "Paper results. An order counts as filled when Kalshi's public trades show someone selling at its price or lower between the time it was identified and tip. Fills are counted in time order up to $" + r.per_day + " a day." }),
+      el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { text: "Orders" }),
+        el("th", { text: "Filled" }), el("th", { text: "Filled $" }), el("th", { text: "Counted $" }), el("th", { text: "Won-lost" }), el("th", { text: "Profit" }))), tb)));
+  }
   const live = d.games.filter(g => new Date(g.tip) > now);
   if (!live.length) { box.append(el("div", { class: "empty", text: "No orders: no game with a sportsbook line has an edge worth resting." })); return; }
   let day = "";

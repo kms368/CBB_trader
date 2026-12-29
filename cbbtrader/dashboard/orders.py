@@ -203,6 +203,8 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
         tip = datetime.fromisoformat(g["tip"]) if g.get("tip") else None
         if tip is None or tip <= now:
             continue
+        if g.get("match", "both") != "both":
+            continue                    # matched to the sportsbooks on one team name only: not safe to price
         orders = game_orders(g, rules)
         if orders:
             sheet.append({"key": g["key"], "teams": g["teams"], "tip": g["tip"],
@@ -225,7 +227,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "rules", "filled", "result", "profit"]
+              "strikes_out", "tail", "rules", "filled", "fill_time", "counted", "result", "profit"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
@@ -242,7 +244,7 @@ def log_rows(sheet: dict) -> list[dict]:
                         "bid": "" if o["bid"] is None else o["bid"], "ask": "" if o["ask"] is None else o["ask"],
                         "strikes_out": o["strikes_out"], "tail": "yes" if o["tail"] else "no",
                         "rules": sheet.get("rules", {}).get("tag", ""),
-                        "filled": "", "result": "", "profit": ""})
+                        "filled": "", "fill_time": "", "counted": "", "result": "", "profit": ""})
     return out
 
 

@@ -140,6 +140,15 @@ class Orders(unittest.TestCase):
         self.assertTrue(cut)
         self.assertEqual(orders.Rules().win_cap, 100.0)
 
+    def test_games_matched_on_one_team_name_get_no_orders(self):
+        b = games_board()
+        keep = b[0]["key"]
+        for g in b[1:]:
+            g["match"] = "one"
+        s = orders.build(b, NOW, orders.Rules(need_consensus=False), kalshi_at=NOW, lines_at=NOW)
+        self.assertTrue({g["key"] for g in s["games"]} <= {keep})
+        self.assertTrue(all(g["match"] == "both" for g in games_board() if g["spread"]["source"] == "books"))
+
     def test_nothing_is_posted_below_the_minimum_price(self):
         self.assertEqual(orders.Rules().min_price, 0.06)
         loose = [o["post"] for g in sheet(min_price=0.0)["games"] for o in g["orders"]]
