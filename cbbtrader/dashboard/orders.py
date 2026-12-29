@@ -160,15 +160,17 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     picks.sort(key=lambda c: (not c["tail"], -c["edge"]))          # tails first, then by edge
     picks = picks[:rules.max_orders]
     total = sum(c["edge"] for c in picks)
-    out = []
+    out, left = [], rules.per_game
     for c in picks:
         dollars = rules.round_to * round(rules.per_game * c["edge"] / total / rules.round_to)
+        dollars = min(dollars, left)                # rounding must never take a game past its limit
         if c["post"] < rules.win_cap_under:          # a long shot risks only what would win win_cap
             dollars = min(dollars, rules.win_cap * c["post"] / (1.0 - c["post"]))
         cost = c["post"] + p.fee_per_contract(c["post"], maker=True)
         contracts = math.floor(dollars / cost + 1e-9)
         if contracts < 1:
             continue
+        left -= contracts * cost
         out.append(dict(c, contracts=contracts, dollars=round(contracts * cost, 2)))
     return out
 
