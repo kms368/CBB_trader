@@ -46,7 +46,9 @@ def build_rows(games, odds_events, now, aliases=None, spread_min=0.01, under_min
         hit = matching.match_game(g, odds_events, aliases) if odds_events else None
         tip = hit[0].commence if hit else g.when
         if hit is None and odds_events:
-            unmatched.append(f"{g.teams[0]} vs {g.teams[1]} ({g.key})")
+            near = matching.nearest_games(g, odds_events, aliases)
+            unmatched.append(f"{g.teams[0]} vs {g.teams[1]} ({g.key})"
+                             + (f"; sportsbook games with a similar name: {'; '.join(near)}" if near else ""))
         started = tip is not None and tip <= now
         mins = "" if tip is None else round((tip - now).total_seconds() / 60)
         base = {"captured_at": now.isoformat(timespec="seconds"), "game": g.key,

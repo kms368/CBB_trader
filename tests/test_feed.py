@@ -90,6 +90,45 @@ class Matching(unittest.TestCase):
         self.assertLess(s("UCLA", "USC Trojans"), 0.85)
         self.assertGreater(s("Texas", "Texas Longhorns"), s("Texas", "Texas Tech Red Raiders"))
 
+    def test_longer_school_name_is_not_a_nickname(self):
+        s = matching.team_score
+        for kalshi_name, other in (("Delaware", "Delaware St Hornets"), ("Texas", "Texas Tech Red Raiders"),
+                                   ("North Carolina", "North Carolina Central Eagles"),
+                                   ("Texas", "Texas A&M Aggies"), ("Florida", "Florida Atlantic Owls")):
+            self.assertLess(s(kalshi_name, other), 0.5, (kalshi_name, other))
+        self.assertGreater(s("Delaware", "Delaware Blue Hens"), 0.9)
+        self.assertGreater(s("Delaware St.", "Delaware St Hornets"), 0.9)
+        self.assertGreater(s("Texas A&M", "Texas A&M Aggies"), 0.9)
+        self.assertGreater(s("Florida Atlantic", "Florida Atlantic Owls"), 0.9)
+
+    def test_one_name_is_never_a_match_for_the_feed(self):
+        # The real case: Kalshi's Georgian Court vs Delaware against the books' Delaware St. vs Rutgers.
+        tip = datetime(2026, 12, 30, 0, 0, tzinfo=timezone.utc)
+        game = kalshi.Game("26DEC29GCUDEL", ("Georgian Court", "Delaware"), tip)
+        ev = oddsapi.OddsEvent("d1", "Rutgers Scarlet Knights", "Delaware St Hornets", tip)
+        self.assertIsNone(matching.match_game(game, [ev]))
+        self.assertIsNone(matching.match_game(game, [ev], allow_one=True))   # the name rule alone stops it
+        # A true one-name case is still refused unless asked for.
+        game2 = kalshi.Game("x", ("Georgian Court", "Rutgers"), tip)
+        self.assertIsNone(matching.match_game(game2, [ev]))
+
+    def test_unmatched_game_lists_similar_sportsbook_games(self):
+        tip = datetime(2026, 12, 30, 0, 0, tzinfo=timezone.utc)
+        game = kalshi.Game("26DEC29GCUDEL", ("Georgian Court", "Delaware"), tip)
+        events = [oddsapi.OddsEvent("d1", "Rutgers Scarlet Knights", "Delaware St Hornets", tip),
+                  oddsapi.OddsEvent("d2", "UCLA Bruins", "San Diego St Aztecs", tip)]
+        rows, unmatched = feed.build_rows([game], events, tip - timedelta(hours=5))
+        self.assertEqual(len(unmatched), 1)
+        self.assertNotIn("UCLA", unmatched[0])
+
+    def test_event_label_in_title_is_dropped(self):
+        sp, tot = kalshi_events()
+        sp[0]["title"] = "First Four: San Diego St. vs UCLA: Spread"
+        tot[0]["title"] = "First Four: San Diego St. vs UCLA: Point Total"
+        g = kalshi.parse_events(sp, tot)[0]
+        self.assertEqual(g.teams, ("San Diego St.", "UCLA"))
+        self.assertEqual(len(g.spreads), 6)
+
     def test_alias_overrides(self):
         al = {"uva": "virginia cavaliers"}
         self.assertEqual(matching.team_score("UVA", "Virginia Cavaliers", al), 1.0)
