@@ -21,6 +21,11 @@ Choices made here to turn that into orders (not his, and easy to change):
   - A game gets at most MAX_ORDERS orders: on each side of the spread and on
     the unders, the best tail line and the best line nearer the middle.
   - Dollars are rounded to the nearest $5 and contracts rounded down.
+  - Fair prices are centered on the model's number (the 45/35/20 blend of
+    EvanMiya, KenPom and Torvik in the model file) as the median, with the
+    same curve as before around it (Rules.model_weight = 1). The sportsbook
+    line is still needed: it must come from the same pull, and the
+    consensus mark is measured against it.
   - Only sides the model file marks consensus yes get orders: all three
     ratings systems on that side of the sportsbook line (Rules.need_consensus).
   - Below 50 cents an order risks at most what would win $100 (risk =
@@ -45,6 +50,7 @@ from .model import _ET
 class Rules:
     per_game: float = 100.0
     per_day: float = 400.0
+    model_weight: float = 1.0       # 1 = the model's number is the median; 0 = the sportsbook line is
     min_price: float = 0.06         # never buy a side priced at 1 to 5 cents
     need_consensus: bool = True     # only sides where all three ratings systems agree
     win_cap: float = 100.0          # below win_cap_under, risk no more than wins this much
@@ -59,7 +65,7 @@ class Rules:
         """Names the rule set in the log, so rows written under other rules can be told apart."""
         return (f"game{self.per_game:g}-min{round(self.min_price * 100)}c-"
                 f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}-"
-                f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c")
+                f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c-model{round(self.model_weight * 100)}")
 
 
 def maker_edge(fair: float, price: float) -> float:
@@ -104,6 +110,8 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
     rows = [r for r in section["rows"] if r.get("fair_yes") is not None]
     if not rows or section.get("source") != "books":
         return []
+    if rules.model_weight > 0 and not section.get("has_model"):
+        return []                       # priced off the model's number: no model number, no order
     spread = section["kind"] == "spread"
     minimum = rules.spread_min if spread else rules.under_min
     out = []
@@ -220,6 +228,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
             "refused": refused,
             "rules": {"per_game": rules.per_game, "per_day": rules.per_day, "min_price": rules.min_price,
                       "need_consensus": rules.need_consensus, "tag": rules.tag(),
+                      "model_weight": rules.model_weight,
                       "spread_min": rules.spread_min, "under_min": rules.under_min,
                       "tail_strikes": rules.tail_strikes},
             "games": sheet}

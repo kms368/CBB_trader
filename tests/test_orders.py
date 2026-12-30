@@ -24,6 +24,7 @@ def games_board(marks=None):
 
 def sheet(kalshi_at=NOW, lines_at=NOW, marks=None, **kw):
     kw.setdefault("need_consensus", marks is not None)     # most tests are about the other rules
+    kw.setdefault("model_weight", 0.0)                     # and price off the sportsbook line
     return orders.build(games_board(marks), NOW, orders.Rules(**kw), kalshi_at=kalshi_at, lines_at=lines_at)
 
 
@@ -149,6 +150,29 @@ class Orders(unittest.TestCase):
         self.assertTrue({g["key"] for g in s["games"]} <= {keep})
         self.assertTrue(all(g["match"] == "both" for g in games_board() if g["spread"]["source"] == "books"))
 
+    def test_prices_are_centered_on_the_models_number(self):
+        from cbbtrader.dashboard import model
+        self.assertEqual(orders.Rules().model_weight, 1.0)
+        self.assertNotEqual(orders.Rules().tag(), orders.Rules(model_weight=0.0).tag())
+        games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
+        mgs = model.parse(SAMPLE["model_csv"], NOW)
+        prm = board.Params(w_spread=1.0, w_total=1.0)
+        b = board.build_board(games, oddsapi.parse(SAMPLE["odds"]), mgs, NOW, prm)
+        with_model = [g for g in b if g["spread"]["m_model"] is not None and g["spread"]["source"] == "books"]
+        self.assertTrue(with_model)
+        for g in with_model:                                    # the fair line is the model's, not the market's
+            fair = g["spread"]["fair"]
+            signed = fair["by"] if fair["team"] == g["teams"][0] else -fair["by"]
+            self.assertAlmostEqual(signed, g["spread"]["m_model"], places=1)
+        rules = orders.Rules(need_consensus=False)
+        s = orders.build(b, NOW, rules, kalshi_at=NOW, lines_at=NOW)
+        priced = {g["key"] for g in b if any(x.get("has_model") for x in g["sections"])}
+        self.assertTrue(s["games"])
+        self.assertTrue({g["key"] for g in s["games"]} <= priced)
+        # A game with no model number gets nothing, even with a sportsbook line.
+        none = board.build_board(games, oddsapi.parse(SAMPLE["odds"]), [], NOW, prm)
+        self.assertEqual(orders.build(none, NOW, rules, kalshi_at=NOW, lines_at=NOW)["games"], [])
+
     def test_nothing_is_posted_below_the_minimum_price(self):
         self.assertEqual(orders.Rules().min_price, 0.06)
         loose = [o["post"] for g in sheet(min_price=0.0)["games"] for o in g["orders"]]
@@ -180,7 +204,7 @@ class Orders(unittest.TestCase):
             rows = read(tmp)
             self.assertTrue(rows)
             self.assertTrue(all(float(r["post_price"]) >= floor for r in rows))
-            self.assertEqual({r["rules"] for r in rows}, {orders.Rules(min_price=floor, need_consensus=False).tag()})
+            self.assertEqual({r["rules"] for r in rows}, {orders.Rules(min_price=floor, need_consensus=False, model_weight=0.0).tag()})
             per_game = {}
             for r in rows:
                 per_game[r["game"]] = per_game.get(r["game"], 0) + float(r["dollars"])

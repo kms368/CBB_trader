@@ -74,12 +74,15 @@ is public, like this repository. It holds prices only, never a key.
   Trades are identified only from sportsbook lines pulled in the same run as
   the Kalshi prices. If the sportsbook pull failed, or the two pulls are more
   than five minutes apart, the sheet is empty and says why.
+  Fair prices are centered on the model's number as the median (the model
+  file's blend of EvanMiya 45%, KenPom 35% and Torvik 20%), with the same
+  curve around it. A game with no model number gets no orders.
   No order is posted below 6 cents, and below 50 cents an order risks only
   what would win $100 (about $14 at 12 cents). Only sides marked consensus yes get
   orders: all three ratings systems in the model file (KenPom, EvanMiya,
   Barttorvik) on that side of the sportsbook line, worked out each run against
-  the lines just pulled. The model file is used for that mark only; fair
-  prices stay on the sportsbook line. A game is logged once, with the orders
+  the lines just pulled. The mark is measured against the sportsbook
+  line, not against the model's own number. A game is logged once, with the orders
   from the first run that identified any, so the log never holds more than
   $100 for a game. When the rules change, games that have not tipped are
   identified again under the new rules.
