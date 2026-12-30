@@ -77,6 +77,11 @@ is public, like this repository. It holds prices only, never a key.
   Fair prices are centered on the model's number as the median (the model
   file's blend of EvanMiya 45%, KenPom 35% and Torvik 20%), with the same
   curve around it. A game with no model number gets no orders.
+  For spreads the model's number is used as it stands up to 13 points. Beyond
+  that the center moves toward the favorite by 0.18 points per extra point
+  (model -18 is priced as -18.9, model -25 as -27.2), up to a 30 point spread,
+  because favorites that big have beaten the model's number by that much over
+  two seasons. The board shows the corrected number.
   No order is posted below 6 cents, and below 50 cents an order risks only
   what would win $100 (about $14 at 12 cents). Only sides marked consensus yes get
   orders: all three ratings systems in the model file (KenPom, EvanMiya,

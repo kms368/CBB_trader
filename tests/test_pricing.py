@@ -54,5 +54,19 @@ class Fees(unittest.TestCase):
         self.assertAlmostEqual(p.implied_center(qs, "total"), 151.2, places=3)
 
 
+class ModelCenter(unittest.TestCase):
+    def test_small_spreads_left_alone(self):
+        for m in (-13.0, -3.0, 0.0, 5.5, 13.0):
+            self.assertEqual(p.model_center(m), m)
+
+    def test_big_spreads_move_toward_the_favorite(self):
+        self.assertAlmostEqual(p.model_center(18.0), 18.9)
+        self.assertAlmostEqual(p.model_center(-25.0), -27.16)
+        # Stops growing at a 30 point spread: 0.18 * (30 - 13) = 3.06 from there on.
+        self.assertAlmostEqual(p.model_center(30.0), 33.06)
+        self.assertAlmostEqual(p.model_center(40.0), 43.06)
+        self.assertGreater(p.prob_margin_over(p.model_center(25.0), 24.5), p.prob_margin_over(25.0, 24.5) + 0.05)
+
+
 if __name__ == "__main__":
     unittest.main()

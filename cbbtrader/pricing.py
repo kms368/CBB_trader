@@ -52,6 +52,15 @@ TOTAL_HIGH_SD = 13.88
 MODEL_WEIGHT_SPREAD = 0.15
 MODEL_WEIGHT_TOTAL = 0.10
 
+# The ratings blend understates big favorites. Measured 2026-12-30 on 4,013
+# games (2025-26 and 2026-27): beyond a model spread of 13 the favorite beats
+# the model's number by 0.18 points per extra point (95% range 0.11 to 0.24;
+# 0.12 last season, 0.19 this season). The data thins out past 30, so the
+# correction stops growing there. Refit when conference play has more games.
+MODEL_CENTER_KNOT = 13.0
+MODEL_CENTER_SLOPE = 0.18
+MODEL_CENTER_CAP = 30.0
+
 # Kalshi fee schedule effective 2026-07-07, as read on 2026-12-26.
 # fee = rate * contracts * price * (1 - price), rounded up to the next cent
 # on the whole order.
@@ -64,6 +73,19 @@ MAKER_FEE_RATE = 0.0175
 def blend(market_line: float, model_line: float, model_weight: float) -> float:
     """Fair center: the market line moved part of the way to the model."""
     return market_line + model_weight * (model_line - market_line)
+
+
+def model_center(model_margin: float) -> float:
+    """Median margin implied by the ratings model's number.
+
+    The model's number is used as it stands up to a 13 point spread. Beyond
+    that the center moves toward the favorite, because the model compresses
+    lopsided games. Only for a center that is the model's number; a
+    sportsbook line needs no correction.
+    """
+    size = abs(model_margin)
+    extra = MODEL_CENTER_SLOPE * max(min(size, MODEL_CENTER_CAP) - MODEL_CENTER_KNOT, 0.0)
+    return math.copysign(size + extra, model_margin)
 
 
 # --- Margin distribution -----------------------------------------------------
