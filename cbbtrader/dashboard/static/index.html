@@ -500,6 +500,13 @@ async function loadTracker() {
     el("th", { class: "l", text: "Result" }), el("th", { text: "Units" }))), pb)));
 }
 // --- Orders: the resting orders the risk rules produce. A list only; nothing is placed. ---
+function standing(status, o) {
+  const st = status && status[o.ticker + "|" + o.buy];
+  if (!st) return "New";
+  if (!st.posted) return "Waiting";
+  if (st.filled >= st.posted) return "Filled " + Math.round(st.filled);
+  return st.filled > 0 ? "Posted " + st.posted + ", filled " + Math.round(st.filled) : "Posted " + st.posted;
+}
 async function loadOrders() {
   const box = $("ordersView");
   box.replaceChildren(el("div", { class: "empty", text: "Loading the order sheet…" }));
@@ -511,20 +518,20 @@ async function loadOrders() {
   const age = (now - new Date(d.now)) / 60000;
   if (age > 20) box.append(el("div", { class: "banner", text: "These prices are " + ago(d.now, now.toISOString()) + " old." }));
   box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) the first time it appears, to be re-checked after the game. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
-    " a game, split by edge, tails first, and no more than $" + r.per_day + " filled in a day. Fair prices are centered on " + (r.model_weight >= 1 ? "the model's number" : r.model_weight > 0 ? "a blend of the sportsbook line and the model's number" : "the sportsbook line") + ". Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
+    " a game, split by edge, tails first, and never more than $" + r.per_day + " filled or resting for a game day, posted in priority order. Fair prices are centered on " + (r.model_weight >= 1 ? "the model's number" : r.model_weight > 0 ? "a blend of the sportsbook line and the model's number" : "the sportsbook line") + ". Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
   if (d.refused) { box.append(el("div", { class: "banner", text: "No trades identified. " + d.refused + " Trades are only identified when both are pulled together." })); return; }
   const days = (d.recheck && d.recheck.days) || [];
   if (days.length) {
     const tb = el("tbody");
     for (const x of days.slice().reverse()) {
       tb.append(el("tr", {}, el("td", { class: "l", text: x.day }), el("td", { text: String(x.orders) }),
-        el("td", { text: x.filled + " of " + x.checked }), el("td", { text: "$" + x.dollars_filled.toFixed(0) }),
-        el("td", { text: "$" + x.dollars_counted.toFixed(0) }), el("td", { text: x.won + "-" + x.lost + (x.pending ? " (" + x.pending + " pending)" : "") }),
+        el("td", { text: x.posted + " ($" + x.dollars_posted.toFixed(0) + ")" }), el("td", { text: String(x.filled) }), el("td", { text: "$" + x.dollars_counted.toFixed(0) }),
+        el("td", { text: x.won + "-" + x.lost + (x.pending ? " (" + x.pending + " pending)" : "") }),
         el("td", { class: x.profit >= 0 ? "won" : "lost", text: (x.profit >= 0 ? "+$" : "-$") + Math.abs(x.profit).toFixed(2) })));
     }
-    box.append(el("h3", { text: "Re-check after the games" }), el("p", { class: "muted small", text: "Paper results. An order counts as filled when Kalshi's public trades show someone selling at its price or lower between the time it was identified and tip. Fills are counted in time order up to $" + r.per_day + " a day." }),
-      el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { text: "Orders" }),
-        el("th", { text: "Filled" }), el("th", { text: "Filled $" }), el("th", { text: "Counted $" }), el("th", { text: "Won-lost" }), el("th", { text: "Profit" }))), tb)));
+    box.append(el("h3", { text: "Paper results by game day" }), el("p", { class: "muted small", text: "Orders are posted in priority order, tails first and then the largest edge, and only while filled dollars plus resting dollars stay within $" + r.per_day + " for the game day. The rest wait for an order to expire unfilled at tip. A posted order counts as filled when Kalshi's public trades show someone selling at its price or lower between posting and tip." }),
+      el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { text: "Identified" }),
+        el("th", { text: "Posted" }), el("th", { text: "Filled" }), el("th", { text: "Filled $" }), el("th", { text: "Won-lost" }), el("th", { text: "Profit" }))), tb)));
   }
   const live = d.games.filter(g => new Date(g.tip) > now);
   if (!live.length) { box.append(el("div", { class: "empty", text: "No orders: no game with a sportsbook line has an edge worth resting." })); return; }
@@ -534,7 +541,7 @@ async function loadOrders() {
       day = g.day;
       const same = live.filter(x => x.day === day);
       box.append(el("h2", { style: "margin:16px 0 8px", text: new Date(day + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }) +
-        ": " + same.length + " games, $" + Math.round(same.reduce((a, x) => a + x.dollars, 0)) + " if every order fills" }));
+        ": " + same.length + " games, $" + Math.round(same.reduce((a, x) => a + x.dollars, 0)) + " identified" }));
     }
     const tb = el("tbody");
     for (const o of g.orders) {
@@ -542,14 +549,16 @@ async function loadOrders() {
         el("td", { class: "l muted", text: o.kalshi_market }), el("td", { class: "l" }, el("b", { text: "Buy " + (o.buy === "yes" ? "Yes" : "No") })),
         el("td", {}, el("b", { text: px(o.post) })), el("td", { text: px(o.max_price) }), el("td", { text: String(o.contracts) }),
         el("td", { text: "$" + o.dollars.toFixed(2) }), el("td", { class: "muted", text: fairPx(o.fair) }), el("td", { class: "pos", text: cents(o.edge) }),
-        el("td", { class: "muted", text: (o.bid === null ? "none" : px(o.bid)) + " / " + (o.ask === null ? "none" : px(o.ask)) })));
+        el("td", { class: "muted", text: (o.bid === null ? "none" : px(o.bid)) + " / " + (o.ask === null ? "none" : px(o.ask)) }),
+        el("td", { class: "l", text: standing(d.status, o) })));
     }
     box.append(el("div", { class: "card ladder ordgame" }, el("div", { class: "cap" }, el("b", { text: g.teams[0] + " vs " + g.teams[1] }),
       el("span", { class: "small", style: "margin-left:10px", text: "expires " + tipText(g) + " · $" + g.dollars.toFixed(2) + " at risk" })),
       el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Bet" }), el("th", { class: "l", text: "Kalshi market" }), el("th", { class: "l", text: "Side" }),
         el("th", { text: "Post at" }), el("th", { text: "Max price", title: "The highest price that still meets your edge rule after the maker fee" }),
         el("th", { text: "Contracts" }), el("th", { text: "Cost" }), el("th", { text: "Fair" }), el("th", { text: "Edge" }),
-        el("th", { text: "Bid / ask", title: "Best bid and ask on this side when the sheet was built" }))), tb)));
+        el("th", { text: "Bid / ask", title: "Best bid and ask on this side when the sheet was built" }),
+        el("th", { class: "l", text: "Status", title: "Posted orders are resting within the daily limit. Waiting orders go up when an earlier one expires unfilled." }))), tb)));
   }
 }
 function showTab(tab) {
