@@ -246,7 +246,9 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
         if t_mkt is None and k_total is not None:
             t_mkt, t_src = k_total, "kalshi"
 
-        s_model = mg.model_margin.get(names.get(a)) if mg else None
+        s_raw = mg.model_margin.get(names.get(a)) if mg else None
+        # Big-spread correction: the model's number is too small beyond 13.
+        s_model = None if s_raw is None else p.model_center(s_raw)
         t_model = mg.model_total if mg else None
 
         def fair(mkt, model, w):
@@ -298,6 +300,7 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
                        "model": _favorite(g.teams, s_model), "fair": _favorite(g.teams, s_fair),
                        "kalshi": _favorite(g.teams, k_margin),
                        "m_market": _r(s_mkt, 3), "m_model": _r(s_model, 3), "m_kalshi": _r(k_margin, 3),
+                       "m_model_raw": _r(s_raw, 3),      # the ratings blend before the big-spread correction
                        "range": None if s_lo is None else _r(s_hi - s_lo, 2)},
             "total": {"source": t_src, "books": t_books, "market": _r(t_mkt, 2), "model": _r(t_model, 2),
                       "fair": _r(t_fair, 2), "kalshi": _r(k_total, 2),
