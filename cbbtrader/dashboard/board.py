@@ -293,6 +293,7 @@ def build_board(games, odds_events, model_games, now: datetime, prm: Params | No
         out.append({
             "key": g.key, "teams": [a, b],
             "tip": tip.isoformat() if tip else None, "tip_source": tip_source, "started": started,
+            "match": hit[2] if hit else "",          # "both" team names lined up with the sportsbooks, or only "one"
             "spread": {"source": s_src, "books": s_books, "market": _favorite(g.teams, s_mkt),
                        "model": _favorite(g.teams, s_model), "fair": _favorite(g.teams, s_fair),
                        "kalshi": _favorite(g.teams, k_margin),

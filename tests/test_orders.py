@@ -32,7 +32,7 @@ class Orders(unittest.TestCase):
         s = sheet()
         self.assertTrue(s["games"])
         for g in s["games"]:
-            self.assertLessEqual(g["dollars"], 100 + 5)             # rounding to $5 can nudge it
+            self.assertLessEqual(g["dollars"], 100 + 1e-6)
             self.assertLessEqual(len(g["orders"]), 4)
             for o in g["orders"]:
                 minimum = 0.03 if o["kind"] == "total" else 0.01
@@ -101,7 +101,7 @@ class Orders(unittest.TestCase):
         self.assertEqual(got, {(k, s) for k, s in sides if s != "Under" and s == dict(
             (g["key"], g["teams"][0]) for g in games_board())[k]})
         for g in first["games"]:
-            self.assertLessEqual(g["dollars"], 100 + 5)
+            self.assertLessEqual(g["dollars"], 100 + 1e-6)
         # Only unders marked yes.
         under = sheet(marks=lambda g: {"spread": {t: None for t in g["teams"]}, "under": True})
         self.assertEqual({o["side"] for g in under["games"] for o in g["orders"]}, {"Under"})
@@ -140,6 +140,15 @@ class Orders(unittest.TestCase):
         self.assertTrue(cut)
         self.assertEqual(orders.Rules().win_cap, 100.0)
 
+    def test_games_matched_on_one_team_name_get_no_orders(self):
+        b = games_board()
+        keep = b[0]["key"]
+        for g in b[1:]:
+            g["match"] = "one"
+        s = orders.build(b, NOW, orders.Rules(need_consensus=False), kalshi_at=NOW, lines_at=NOW)
+        self.assertTrue({g["key"] for g in s["games"]} <= {keep})
+        self.assertTrue(all(g["match"] == "both" for g in games_board() if g["spread"]["source"] == "books"))
+
     def test_nothing_is_posted_below_the_minimum_price(self):
         self.assertEqual(orders.Rules().min_price, 0.06)
         loose = [o["post"] for g in sheet(min_price=0.0)["games"] for o in g["orders"]]
@@ -149,7 +158,7 @@ class Orders(unittest.TestCase):
         self.assertTrue(tight["games"])
         for g in tight["games"]:
             self.assertTrue(all(o["post"] >= floor for o in g["orders"]))
-            self.assertLessEqual(g["dollars"], 100 + 5)
+            self.assertLessEqual(g["dollars"], 100 + 1e-6)
 
     def test_log_holds_a_game_once_and_starts_over_when_rules_change(self):
         import csv
@@ -175,7 +184,7 @@ class Orders(unittest.TestCase):
             per_game = {}
             for r in rows:
                 per_game[r["game"]] = per_game.get(r["game"], 0) + float(r["dollars"])
-            self.assertTrue(all(v <= 105 for v in per_game.values()))
+            self.assertTrue(all(v <= 100 + 1e-6 for v in per_game.values()))
             # Once the games have tipped, a rule change leaves their rows alone.
             after = sheet()
             after["now"] = "2027-06-01T00:00:00+00:00"

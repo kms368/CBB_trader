@@ -83,6 +83,13 @@ is public, like this repository. It holds prices only, never a key.
   from the first run that identified any, so the log never holds more than
   $100 for a game. When the rules change, games that have not tipped are
   identified again under the new rules.
+  After a game tips, the same run re-checks its orders against Kalshi's
+  public trades: an order counts as filled when someone sold at its price or
+  lower between the time it was identified and tip. Fills are counted in time
+  order up to $400 a game day, then graded by Kalshi's settlement. The log's
+  `filled`, `fill_time`, `counted`, `result` and `profit` columns hold the
+  outcome, and the Orders tab shows the totals by day. A game paired with the
+  sportsbooks on only one team name gets no orders and no tracker plays.
 - **Tracker tab.** Every play the rules flagged, graded. One play per side of
   a game, logged the first time it passes the rules in a feed run, at the
   Kalshi price then, risking 0.5 units including the fee. Results are

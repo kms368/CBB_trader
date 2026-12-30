@@ -61,6 +61,8 @@ def _candidate(r: dict) -> dict | None:
     tip = _when(r.get("tip_time", ""))
     if price is None or fair_yes is None or edge is None or tip is None or r.get("center_source") != "books":
         return None
+    if r.get("match") == "one":             # paired with the sportsbooks on one team name only: can be the wrong game
+        return None
     label = (r.get("bet") or "").split(":")[0].strip()
     side = "Under" if r["market"] == "total" else label.rsplit(" ", 1)[0]
     return {
@@ -278,6 +280,9 @@ def update(data: Path, site: Path | None, now: datetime | None = None) -> dict:
     for f in sorted((data / "signals").glob("*.csv")):
         with f.open(newline="") as fh:
             rows.extend(csv.DictReader(fh))
+    # Drop open plays from games paired with the sportsbooks on one team name only.
+    weak = {r["game"] for r in rows if r.get("match") == "one"}
+    plays[:] = [pl for pl in plays if not (pl["status"] == "open" and pl["game"] in weak)]
     added = add_plays(plays, rows)
     graded = grade(plays, now)
     save_plays(path, plays)

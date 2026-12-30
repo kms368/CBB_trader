@@ -160,15 +160,17 @@ def game_orders(game: dict, rules: Rules) -> list[dict]:
     picks.sort(key=lambda c: (not c["tail"], -c["edge"]))          # tails first, then by edge
     picks = picks[:rules.max_orders]
     total = sum(c["edge"] for c in picks)
-    out = []
+    out, left = [], rules.per_game
     for c in picks:
         dollars = rules.round_to * round(rules.per_game * c["edge"] / total / rules.round_to)
+        dollars = min(dollars, left)                # rounding must never take a game past its limit
         if c["post"] < rules.win_cap_under:          # a long shot risks only what would win win_cap
             dollars = min(dollars, rules.win_cap * c["post"] / (1.0 - c["post"]))
         cost = c["post"] + p.fee_per_contract(c["post"], maker=True)
         contracts = math.floor(dollars / cost + 1e-9)
         if contracts < 1:
             continue
+        left -= contracts * cost
         out.append(dict(c, contracts=contracts, dollars=round(contracts * cost, 2)))
     return out
 
@@ -203,6 +205,8 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
         tip = datetime.fromisoformat(g["tip"]) if g.get("tip") else None
         if tip is None or tip <= now:
             continue
+        if g.get("match", "both") != "both":
+            continue                    # matched to the sportsbooks on one team name only: not safe to price
         orders = game_orders(g, rules)
         if orders:
             sheet.append({"key": g["key"], "teams": g["teams"], "tip": g["tip"],
@@ -225,7 +229,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "rules", "filled", "result", "profit"]
+              "strikes_out", "tail", "rules", "filled", "fill_time", "counted", "result", "profit"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
@@ -242,7 +246,7 @@ def log_rows(sheet: dict) -> list[dict]:
                         "bid": "" if o["bid"] is None else o["bid"], "ask": "" if o["ask"] is None else o["ask"],
                         "strikes_out": o["strikes_out"], "tail": "yes" if o["tail"] else "no",
                         "rules": sheet.get("rules", {}).get("tag", ""),
-                        "filled": "", "result": "", "profit": ""})
+                        "filled": "", "fill_time": "", "counted": "", "result": "", "profit": ""})
     return out
 
 
