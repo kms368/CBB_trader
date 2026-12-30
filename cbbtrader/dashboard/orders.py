@@ -55,8 +55,9 @@ class Rules:
     need_consensus: bool = True     # only sides where all three ratings systems agree
     win_cap: float = 100.0          # below win_cap_under, risk no more than wins this much
     win_cap_under: float = 0.50
-    spread_min: float = 0.01        # edge per contract after the maker fee
+    spread_min: float = 0.03        # edge per contract after the maker fee
     under_min: float = 0.03
+    max_edge: float = 0.15          # an edge this large or larger is taken as a pricing or quote error: no order
     tail_strikes: int = 3
     max_orders: int = 4
     round_to: float = 5.0
@@ -65,7 +66,8 @@ class Rules:
         """Names the rule set in the log, so rows written under other rules can be told apart."""
         return (f"game{self.per_game:g}-min{round(self.min_price * 100)}c-"
                 f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}-"
-                f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c-model{round(self.model_weight * 100)}")
+                f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c-model{round(self.model_weight * 100)}-"
+                f"edge{self.spread_min * 100:g}and{self.under_min * 100:g}to{self.max_edge * 100:g}c")
 
 
 def maker_edge(fair: float, price: float) -> float:
@@ -128,6 +130,8 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
             if top is None or post > top or post < rules.min_price - 1e-9 or (ask is not None and post >= ask):
                 continue
             edge = maker_edge(fair, post)
+            if edge >= rules.max_edge - 1e-9:
+                continue                # too good to be true
             if best is None or edge > best["edge"]:
                 if spread:
                     team = section["team"] if buy == "yes" else section["other"]
@@ -221,7 +225,9 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
                           "day": tip.astimezone(_ET).strftime("%Y-%m-%d"),
                           "best_edge": max(o["edge"] for o in orders),
                           "has_tail": any(o["tail"] for o in orders),
-                          "dollars": round(sum(o["dollars"] for o in orders), 2), "orders": orders})
+                          "dollars": round(sum(o["dollars"] for o in orders), 2), "orders": orders,
+                          "model": {"spread": (g.get("spread") or {}).get("model"),     # {"team", "by"}: the model's median
+                                    "total": (g.get("total") or {}).get("model")}})
     sheet.sort(key=lambda s: (s["day"], not s["has_tail"], -s["best_edge"]))
     iso = lambda t: t.isoformat(timespec="seconds") if t else None
     return {"now": now.isoformat(timespec="seconds"), "kalshi_at": iso(kalshi_at), "lines_at": iso(lines_at),
@@ -229,7 +235,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
             "rules": {"per_game": rules.per_game, "per_day": rules.per_day, "min_price": rules.min_price,
                       "need_consensus": rules.need_consensus, "tag": rules.tag(),
                       "model_weight": rules.model_weight,
-                      "spread_min": rules.spread_min, "under_min": rules.under_min,
+                      "spread_min": rules.spread_min, "under_min": rules.under_min, "max_edge": rules.max_edge,
                       "tail_strikes": rules.tail_strikes},
             "games": sheet}
 

@@ -117,8 +117,9 @@ tr.playrow td.play { background: var(--good-bg); }
       <input type="range" id="ws" min="0" max="100" step="5" value="100"><output id="wsOut">100%</output></label>
     <label class="model" title="Same for totals. Measured value so far: about 10%, with wide error bars.">Model weight, totals
       <input type="range" id="wt" min="0" max="100" step="5" value="100"><output id="wtOut">100%</output></label>
-    <label>Spread edge at least <input type="number" id="smin" value="1" step="0.5"> ¢</label>
+    <label>Spread edge at least <input type="number" id="smin" value="3" step="0.5"> ¢</label>
     <label>Under edge at least <input type="number" id="umin" value="3" step="0.5"> ¢</label>
+    <label title="An edge this large usually means a pricing error or an empty order book, so it is not flagged.">Edge under <input type="number" id="emax" value="15" step="1" min="1"> ¢</label>
     <label title="A play needs at least this many contracts offered at its price.">At least <input type="number" id="minSize" value="10" step="5" min="0"> contracts</label>
     <label title="Only flag bets priced inside this range. Narrow it to leave out long shots and near-certainties.">Price <input type="number" id="pmin" value="1" min="1" max="99"> to <input type="number" id="pmax" value="99" min="1" max="99"> ¢</label>
     <label><input type="checkbox" id="onlyPlays"> only games with plays</label>
@@ -162,7 +163,7 @@ const hcap = x => (x > 0 ? "+" : x < 0 ? "-" : "") + Math.abs(x).toFixed(1);
 // Edges and flags, worked out here from each strike's fair price and quotes.
 function derive(d) {
   const ws = d.sliders ? +$("ws").value / 100 : 0, wt = d.sliders ? +$("wt").value / 100 : 0;
-  const smin = ($("smin").value || 0) / 100, umin = ($("umin").value || 0) / 100;
+  const smin = ($("smin").value || 0) / 100, umin = ($("umin").value || 0) / 100, emax = (+$("emax").value || 100) / 100;
   const minSize = +$("minSize").value || 0, pmin = (+$("pmin").value || 1) / 100, pmax = (+$("pmax").value || 99) / 100;
   const fits = (price, size) => price !== null && price >= pmin - 1e-9 && price <= pmax + 1e-9 && (size || 0) >= minSize;
   const now = d.clock === "fixed" ? new Date(d.now) : new Date();
@@ -197,12 +198,12 @@ function derive(d) {
         if (s.kind === "spread") {
           const y = r.take_yes, n = r.take_no;
           const side = y !== null && (n === null || y >= n) ? "yes" : n !== null ? "no" : null;
-          if (side && r["take_" + side] >= smin && (side === "yes" ? fits(ask, r.yes_ask_size) : fits(1 - bid, r.yes_bid_size))) {
+          if (side && r["take_" + side] >= smin && r["take_" + side] < emax - 1e-9 && (side === "yes" ? fits(ask, r.yes_ask_size) : fits(1 - bid, r.yes_bid_size))) {
             r.signal = "take_" + side; r.edge = r["take_" + side];
             r.bet = side === "yes" ? s.team + " -" + r.strike + ": buy Yes at " + ask.toFixed(2)
                                    : s.other + " +" + r.strike + ": buy No at " + (1 - bid).toFixed(2);
           }
-        } else if (r.take_no !== null && r.take_no >= umin && fits(1 - bid, r.yes_bid_size)) {
+        } else if (r.take_no !== null && r.take_no >= umin && r.take_no < emax - 1e-9 && fits(1 - bid, r.yes_bid_size)) {
           r.signal = "take_no"; r.edge = r.take_no;
           r.bet = "Under " + r.strike + ": buy No at " + (1 - bid).toFixed(2);
         }
@@ -379,8 +380,8 @@ function renderPlays(d, s) {
   const tb = el("tbody");
   for (const b of all) {
     const tr = el("tr", {},
-      el("td", { class: "l" }, el("b", { text: b.label }), b.more ? el("span", { class: "muted small", text: "  and " + b.more + " more " + (b.more === 1 ? "line" : "lines") }) : null),
-      el("td", { class: "l muted", text: b.game.teams[0] + " vs " + b.game.teams[1] }),
+      el("td", { class: "l" }, el("b", { text: b.label })),
+      el("td", { class: "l muted" }, b.game.teams[0] + " vs " + b.game.teams[1], el("div", { class: "small", text: medianText(b.kind, b.game.spread.model, b.game.total.model) })),
       el("td", {}, el("b", { text: px(b.price) })),
       el("td", { text: px(b.limit) }),
       el("td", {}, el("span", { class: "play pill", text: cents(b.edge) })),
@@ -500,6 +501,11 @@ async function loadTracker() {
     el("th", { class: "l", text: "Result" }), el("th", { text: "Units" }))), pb)));
 }
 // --- Orders: the resting orders the risk rules produce. A list only; nothing is placed. ---
+// The model's median for a bet's market: "Model median: Duke -7.5" or "Model median: 148.5 total".
+function medianText(kind, spread, total) {
+  if (kind === "spread") return spread ? "Model median: " + spread.team + " " + (spread.by ? "-" + (+spread.by).toFixed(1) : "pick") : "Model median: none";
+  return total === null || total === undefined ? "Model median: none" : "Model median: " + (+total).toFixed(1) + " total";
+}
 function standing(status, o) {
   const st = status && status[o.ticker + "|" + o.buy];
   if (!st) return "New";
@@ -545,7 +551,8 @@ async function loadOrders() {
     }
     const tb = el("tbody");
     for (const o of g.orders) {
-      tb.append(el("tr", {}, el("td", { class: "l" }, el("b", { text: o.bet }), o.tail ? el("span", { class: "tailtag", text: "tail" }) : null),
+      tb.append(el("tr", {}, el("td", { class: "l" }, el("b", { text: o.bet }), o.tail ? el("span", { class: "tailtag", text: "tail" }) : null,
+          el("div", { class: "muted small", text: medianText(/^Under /.test(o.bet) ? "total" : "spread", g.model && g.model.spread, g.model && g.model.total) })),
         el("td", { class: "l muted", text: o.kalshi_market }), el("td", { class: "l" }, el("b", { text: "Buy " + (o.buy === "yes" ? "Yes" : "No") })),
         el("td", {}, el("b", { text: px(o.post) })), el("td", { text: px(o.max_price) }), el("td", { text: String(o.contracts) }),
         el("td", { text: "$" + o.dollars.toFixed(2) }), el("td", { class: "muted", text: fairPx(o.fair) }), el("td", { class: "pos", text: cents(o.edge) }),
@@ -602,7 +609,7 @@ $("sync").addEventListener("click", () => loadRuns(true));
 $("refresh").addEventListener("click", () => refresh(false));
 $("refreshOdds").addEventListener("click", () => refresh(true));
 for (const id of ["ws", "wt"]) $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "%"; soon(); });
-for (const id of ["smin", "umin", "minSize", "pmin", "pmax"]) $(id).addEventListener("input", soon);
+for (const id of ["smin", "umin", "emax", "minSize", "pmin", "pmax"]) $(id).addEventListener("input", soon);
 for (const id of ["onlyPlays", "full", "noLine"]) $(id).addEventListener("change", () => st.data && render(st.data));
 function autoChanged() {
   clearInterval(st.timer);

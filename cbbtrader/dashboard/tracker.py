@@ -32,6 +32,7 @@ STAKE = 0.5                 # units risked per play
 MIN_SIZE = 10.0             # contracts that must be offered at the logged price
 FIELDS = ["id", "logged_at", "day", "game", "teams", "tip_time", "market", "side", "bet", "ticker",
           "buy", "strike", "price", "fair", "edge", "size", "books", "status", "close", "clv", "units"]
+MIN_EDGE, MAX_EDGE = 0.03, 0.15      # plays need 3 cents of edge; 15 cents or more is taken as an error
 EDGE_TIERS = ((0.0, "under 1%"), (0.01, "1 to 2.9%"), (0.03, "3 to 5.9%"), (0.06, "6% and up"))
 PRICE_BANDS = ((0.0, "under 20 cents"), (0.20, "20 to 80 cents"), (0.80, "over 80 cents"))
 
@@ -82,7 +83,7 @@ def add_plays(plays: list[dict], signal_rows: list[dict], min_size: float = MIN_
     runs: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
     for r in signal_rows:
         c = _candidate(r)
-        if c and c["size"] >= min_size:
+        if c and c["size"] >= min_size and MIN_EDGE - 1e-9 <= c["edge"] < MAX_EDGE - 1e-9:
             runs[c["logged_at"]][c["id"]].append(c)
     added = 0
     for at in sorted(runs):

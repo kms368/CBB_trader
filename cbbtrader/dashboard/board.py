@@ -38,7 +38,7 @@ ALL_SERIES = [kalshi.SPREAD_SERIES, kalshi.TOTAL_SERIES, *EXTRA_SERIES]
 class Params:
     w_spread: float = 0.0       # weight on the ratings model, 0 to 1
     w_total: float = 0.0
-    spread_min: float = 0.01    # edge per contract after taker fee
+    spread_min: float = 0.03    # edge per contract after taker fee
     under_min: float = 0.03
     min_books: int = 3
     max_age_hours: float = 3.0
