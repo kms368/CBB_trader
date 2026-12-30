@@ -68,7 +68,7 @@ is public, like this repository. It holds prices only, never a key.
 - **Orders tab.** The resting orders the risk rules identify, game by game:
   at most $100 a game split by edge across its spread and under lines, tails
   first, orders that would post one cent above the best bid and cancel at
-  tip, and a $400 a day limit on fills. Nothing is placed. Each order is
+  tip, and never more than $400 filled or resting for a game day. Nothing is placed. Each order is
   written once, as first identified, to `data/orders/<day>.csv` on the
   `feed-data` branch, with empty columns for the re-check after the game.
   Trades are identified only from sportsbook lines pulled in the same run as
@@ -91,12 +91,17 @@ is public, like this repository. It holds prices only, never a key.
   from the first run that identified any, so the log never holds more than
   $100 for a game. When the rules change, games that have not tipped are
   identified again under the new rules.
-  After a game tips, the same run re-checks its orders against Kalshi's
-  public trades: an order counts as filled when someone sold at its price or
-  lower between the time it was identified and tip. Fills are counted in time
-  order up to $400 a game day, then graded by Kalshi's settlement. The log's
-  `filled`, `fill_time`, `counted`, `result` and `profit` columns hold the
-  outcome, and the Orders tab shows the totals by day. A game paired with the
+  Orders are posted in priority order: tails first, then the largest edge.
+  An order is posted only while the day's filled dollars plus resting dollars
+  stay within $400, in part when only part fits. The rest wait, and go up
+  when a posted order expires unfilled at its tip. A posted order is never
+  pulled to make room for a better one. Every run works this out again from
+  the start of the log and checks each posted order against Kalshi's public
+  trades: it counts as filled when someone sold at its price or lower between
+  the time it was posted and tip. Results come from Kalshi's settlement. The
+  log's `posted_at`, `posted`, `filled`, `fill_time`, `result` and `profit`
+  columns hold the outcome, and the Orders tab shows each order's status and
+  the totals by day. A game paired with the
   sportsbooks on only one team name gets no orders and no tracker plays.
 - **Tracker tab.** Every play the rules flagged, graded. One play per side of
   a game, logged the first time it passes the rules in a feed run, at the

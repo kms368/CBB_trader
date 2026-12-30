@@ -238,7 +238,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "rules", "filled", "fill_time", "counted", "result", "profit"]
+              "strikes_out", "tail", "rules", "posted_at", "posted", "filled", "fill_time", "counted", "result", "profit"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
@@ -255,7 +255,8 @@ def log_rows(sheet: dict) -> list[dict]:
                         "bid": "" if o["bid"] is None else o["bid"], "ask": "" if o["ask"] is None else o["ask"],
                         "strikes_out": o["strikes_out"], "tail": "yes" if o["tail"] else "no",
                         "rules": sheet.get("rules", {}).get("tag", ""),
-                        "filled": "", "fill_time": "", "counted": "", "result": "", "profit": ""})
+                        "posted_at": "", "posted": "", "filled": "", "fill_time": "", "counted": "",
+                        "result": "", "profit": ""})
     return out
 
 
@@ -280,7 +281,7 @@ def append_log(folder: Path, sheet: dict) -> int:
         if path.exists():
             with path.open(newline="") as f:
                 old = list(csv.DictReader(f))
-        keep = [r for r in old if r.get("rules", "") == tag or r.get("filled")
+        keep = [r for r in old if r.get("rules", "") == tag or float(r.get("filled") or 0) > 0
                 or datetime.fromisoformat(r["tip_time"]) <= datetime.fromisoformat(sheet["now"])]
         have = {r["game"] for r in keep}
         new = [r for r in by_day.get(day, []) if r["game"] not in have]

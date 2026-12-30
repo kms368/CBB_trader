@@ -17,7 +17,7 @@ def row(game, ticker, buy, post, contracts, day="2026-12-28"):
     r = {k: "" for k in orders.LOG_FIELDS}
     r.update(identified_at="2026-12-28T17:40:00+00:00", lines_at="2026-12-28T17:40:05+00:00", day=day, game=game,
              teams="A vs B", tip_time="2026-12-29T00:00:00+00:00", bet="x", ticker=ticker, buy=buy,
-             post_price=str(post), contracts=str(contracts), dollars="0", rules="t")
+             post_price=str(post), contracts=str(contracts), dollars="0", rules="t", edge="0.02", tail="no")
     return r
 
 
@@ -43,45 +43,85 @@ class Fill(unittest.TestCase):
 
 
 class Update(unittest.TestCase):
+    def setUp(self):
+        self._pause, recheck.PAUSE = recheck.PAUSE, 0.0
+        self.addCleanup(setattr, recheck, "PAUSE", self._pause)
+
     def run_update(self, rows, trades, results, per_day=400.0, now="2026-12-29T12:00:00+00:00"):
         with tempfile.TemporaryDirectory() as tmp:
             with (Path(tmp) / "2026-12-28.csv").open("w", newline="") as f:
                 w = csv.DictWriter(f, orders.LOG_FIELDS)
                 w.writeheader()
                 w.writerows(rows)
-            n = recheck.update(Path(tmp), datetime.fromisoformat(now), per_day,
-                               trades=lambda t, a, b: trades.get(t, []), results=lambda ts: results)
+            seen = []
+            def look(ticker, start, end):
+                seen.append((ticker, start.isoformat(), end.isoformat()))
+                return [x for x in trades.get(ticker, []) if start.isoformat() <= x["created_time"] <= end.isoformat()]
+            n = recheck.update(Path(tmp), datetime.fromisoformat(now), per_day, trades=look, results=lambda ts: results)
             out = list(csv.DictReader((Path(tmp) / "2026-12-28.csv").read_text().splitlines()))
-            return n, out, recheck.summary(Path(tmp))
+            return n, out, recheck.summary(Path(tmp)), seen
 
     def test_fills_results_and_profit_are_written(self):
         rows = [row("G1", "T1", "no", 0.42, 100), row("G2", "T2", "yes", 0.24, 100)]
-        trades = {"T1": [trade("2026-12-28T20:00:00Z", "yes", 0.60), trade("2026-12-28T21:00:00Z", "yes", 0.60),
-                         trade("2026-12-28T21:30:00Z", "yes", 0.60)]}
-        n, out, s = self.run_update(rows, trades, {"T1": ("finalized", "no"), "T2": ("finalized", "no")})
+        hit = lambda at: trade(at, "yes", 0.60)
+        trades = {"T1": [hit("2026-12-28T20:00:00+00:00"), hit("2026-12-28T21:00:00+00:00"), hit("2026-12-28T21:30:00+00:00")]}
+        n, out, s, _ = self.run_update(rows, trades, {"T1": ("finalized", "no"), "T2": ("finalized", "no")})
         self.assertEqual(n, 2)
-        self.assertEqual((out[0]["filled"], out[0]["counted"], out[0]["result"]), ("100.00", "100.00", "won"))
+        self.assertEqual((out[0]["posted"], out[0]["filled"], out[0]["result"]), ("100", "100.00", "won"))
         self.assertEqual(float(out[0]["profit"]), recheck.profit(0.42, 100, True))
-        self.assertEqual((out[1]["filled"], out[1]["counted"], out[1]["result"], float(out[1]["profit"])),
-                         ("0.00", "0.00", "lost", 0.0))
-        self.assertEqual((s["days"][0]["filled"], s["days"][0]["won"], s["days"][0]["lost"]), (1, 1, 0))
+        self.assertEqual((out[1]["posted"], out[1]["filled"], out[1]["result"], float(out[1]["profit"])),
+                         ("100", "0.00", "lost", 0.0))
+        self.assertEqual((s["days"][0]["posted"], s["days"][0]["filled"], s["days"][0]["won"], s["days"][0]["lost"]), (2, 1, 1, 0))
 
-    def test_daily_limit_stops_counting_fills_in_time_order(self):
-        rows = [row("G1", "T1", "no", 0.90, 100), row("G2", "T2", "no", 0.90, 100), row("G3", "T3", "no", 0.90, 100)]
+    def test_resting_plus_filled_never_passes_the_daily_limit(self):
+        # Three $90 orders against a $150 limit. A (best edge) is posted whole, B gets what is left,
+        # C waits. Everything that is posted fills, so nothing ever comes back and C is never posted.
+        a, b, c = row("G1", "T1", "no", 0.90, 100), row("G2", "T2", "no", 0.90, 100), row("G3", "T3", "no", 0.90, 100)
+        a["edge"], b["edge"], c["edge"] = "0.05", "0.04", "0.03"
         hit = lambda at: [trade(at, "yes", 0.10)] * 3
-        trades = {"T1": hit("2026-12-28T22:00:00Z"), "T2": hit("2026-12-28T19:00:00Z"), "T3": hit("2026-12-28T20:00:00Z")}
+        trades = {t: hit("2026-12-28T19:00:00+00:00") for t in ("T1", "T2", "T3")}
         res = {t: ("finalized", "no") for t in ("T1", "T2", "T3")}
-        _, out, s = self.run_update(rows, trades, res, per_day=150.0)
+        _, out, s, _ = self.run_update([c, b, a], trades, res, per_day=150.0)
+        by = {r["ticker"]: r for r in out}
         cost = 0.90 + p.fee_per_contract(0.90, maker=True)
-        self.assertEqual(out[1]["counted"], "100.00")                         # first to fill
-        self.assertAlmostEqual(float(out[2]["counted"]), (150 - 100 * cost) / cost, places=1)
-        self.assertEqual(out[0]["counted"], "0.00")                           # after the limit: cancelled
-        self.assertAlmostEqual(s["days"][0]["dollars_counted"], 150.0, places=1)
-        self.assertEqual(float(out[0]["profit"]), 0.0)
+        self.assertEqual(by["T1"]["posted"], "100")
+        self.assertEqual(int(by["T2"]["posted"]), int((150 - 100 * cost) / cost))
+        self.assertEqual((by["T3"]["posted"], by["T3"]["filled"], float(by["T3"]["profit"])), ("0", "0.00", 0.0))
+        self.assertLessEqual(s["days"][0]["dollars_posted"], 150.0)
+        self.assertLessEqual(s["days"][0]["dollars_counted"], 150.0)
 
-    def test_games_that_have_not_tipped_are_left_alone(self):
-        n, out, s = self.run_update([row("G1", "T1", "no", 0.42, 100)], {}, {}, now="2026-12-28T20:00:00+00:00")
-        self.assertEqual((n, out[0]["filled"], s["days"]), (0, "", []))
+    def test_a_waiting_order_is_posted_when_an_earlier_one_expires_unfilled(self):
+        a, b = row("G1", "T1", "no", 0.90, 100), row("G2", "T2", "no", 0.90, 100)
+        a["edge"], b["edge"] = "0.05", "0.03"
+        a["tip_time"], b["tip_time"] = "2026-12-28T22:00:00+00:00", "2026-12-29T02:00:00+00:00"
+        early, late = "2026-12-28T21:00:00+00:00", "2026-12-28T23:00:00+00:00"
+        trades = {"T2": [trade(early, "yes", 0.10), trade(late, "yes", 0.10)]}        # A never fills
+        _, out, _, seen = self.run_update([a, b], trades, {}, per_day=91.0)        # room for one order at a time
+        by = {r["ticker"]: r for r in out}
+        self.assertEqual((by["T1"]["posted"], by["T1"]["filled"]), ("100", "0.00"))
+        self.assertEqual(by["T2"]["posted_at"], "2026-12-28T22:00:00+00:00")           # A's tip freed the room
+        self.assertEqual(by["T2"]["filled"], "40.00")                                  # only the trade after posting
+        self.assertIn(("T2", "2026-12-28T22:00:00+00:00", "2026-12-29T02:00:00+00:00"), seen)
+
+    def test_tails_are_first_in_line_then_the_largest_edge(self):
+        a, b, c = row("G1", "T1", "no", 0.90, 100), row("G2", "T2", "no", 0.90, 100), row("G3", "T3", "no", 0.90, 100)
+        a["edge"], b["edge"], c["edge"] = "0.09", "0.02", "0.05"
+        b["tail"] = "yes"
+        _, out, _, _ = self.run_update([a, b, c], {}, {}, per_day=91.0, now="2026-12-28T20:00:00+00:00")
+        self.assertEqual({r["ticker"]: r["posted"] != "0" for r in out}, {"T1": False, "T2": True, "T3": False})
+
+    def test_profit_follows_the_new_fill_when_an_old_day_is_redone(self):
+        r = row("G1", "T1", "no", 0.42, 100)
+        r.update(filled="100.00", result="won", profit="57.26")          # checked before posting was modelled
+        _, out, _, _ = self.run_update([r], {}, {})                       # no trades now, and results unavailable
+        self.assertEqual((out[0]["posted"], out[0]["filled"], out[0]["result"], float(out[0]["profit"])),
+                         ("100", "0.00", "won", 0.0))
+
+    def test_a_finished_day_is_left_alone(self):
+        r = row("G1", "T1", "no", 0.42, 100)
+        r.update(posted="100", filled="7.00", result="won", profit="1.00")
+        n, out, _, seen = self.run_update([r], {}, {})
+        self.assertEqual((n, seen, out[0]["filled"]), (0, [], "7.00"))
 
 
 if __name__ == "__main__":

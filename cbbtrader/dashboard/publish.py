@@ -109,7 +109,8 @@ def main(argv=None) -> int:
         try:                                    # the re-check must never stop the log or the board
             n = recheck.update(Path(args.out) / "orders", now)
             sheet["recheck"] = recheck.summary(Path(args.out) / "orders")
-            print(f"Re-check: {n} orders checked so far")
+            sheet["status"] = recheck.status(Path(args.out) / "orders")
+            print(f"Re-check: {n} orders brought up to date")
         except Exception as e:
             print(f"  problem with re-check: {type(e).__name__}: {e}")
     (site / "orders.json").write_text(json.dumps(sheet, separators=(",", ":")))

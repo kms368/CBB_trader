@@ -1,20 +1,23 @@
-"""Re-check the identified orders after their games: would they have filled,
-how did they settle, and what does the daily limit leave?
+"""Paper-trade the identified orders: which would have been posted, which
+would have filled, how they settled.
 
-Nothing here places or reads real orders. It is a paper test on Kalshi's
-public trade history.
+Nothing here places or reads real orders. It is a test on Kalshi's public
+trade history.
 
-Fill test. An identified order is a resting bid on one side at its post
-price, live from the moment it was identified until tip. A taker who sells
-into that side at our price or lower would have traded with us, so every
-public trade in that window where the taker took the other side at our price
-or worse for them counts toward our fill, up to our size. This is generous in
-one way (at exactly our price, other bids may have been ahead of us) and is
-the usual first test of a resting order.
+Posting, in priority order within the daily limit. The dollars at risk on a
+game day (filled dollars plus the dollars of orders still resting) never
+exceed the limit. Orders wait in priority order, tails first and then the
+largest edge. Whenever there is room, the first in line is posted, cut down
+if only part of it fits. Room opens only when a posted order expires at tip
+with some of it unfilled. An order still waiting at its tip is never posted.
+Because nothing is ever resting beyond the limit, fills cannot pass it.
 
-Daily limit. Fills are walked in time order within a game day. Once the
-dollars filled reach the limit, everything still open is treated as
-cancelled: later fills count for nothing.
+Fill test. A posted order is a resting bid on one side at its post price,
+live from the moment it was posted until tip. A taker who sells into that
+side at our price or lower would have traded with us, so every public trade
+in that window where the taker took the other side at our price or worse for
+them counts toward our fill, up to the size posted. At exactly our price
+other bids may have been ahead of us, so this is somewhat generous.
 """
 from __future__ import annotations
 
@@ -72,70 +75,94 @@ def profit(post: float, filled: float, won: bool) -> float:
     return round(filled * ((1.0 - post) if won else -post) - filled * fee, 2) + 0.0     # no "-0.00"
 
 
-def apply_limit(rows: list[dict], per_day: float) -> None:
-    """Set `counted` (contracts that count after the daily limit) on the rows
-    of one game day, walking fills in time order."""
-    spent = 0.0
-    for r in sorted((r for r in rows if r.get("fill_time")), key=lambda r: r["fill_time"]):
-        post = float(r["post_price"])
-        cost = post + p.fee_per_contract(post, maker=True)
-        room = max(0.0, per_day - spent)
-        counted = min(float(r["filled"]), room / cost)
-        r["counted"] = f"{counted:.2f}"
-        spent += counted * cost
+def _patiently(trades, ticker: str, start: datetime, end: datetime, tries: int = 4) -> list[dict]:
+    """One trade lookup, waiting and trying again when Kalshi says slow down."""
+    for n in range(tries):
+        try:
+            return trades(ticker, start, end)
+        except Exception:
+            if n == tries - 1:
+                raise
+            time.sleep(PAUSE * 5 * (n + 1))
+    return []
+
+
+def priority(r: dict) -> tuple:
+    """Who is posted first: tails, then the largest edge."""
+    return (r.get("tail") != "yes", -float(r["edge"]), r["identified_at"], r["ticker"])
+
+
+def simulate(rows: list[dict], now: datetime, per_day: float, trades=fetch_trades) -> int:
+    """Walk one game day's orders through time and set posted_at, posted,
+    filled and fill_time on each. Returns how many trade lookups it made."""
+    calls = 0
     for r in rows:
-        if r.get("filled") not in ("", None) and not r.get("fill_time"):
-            r["counted"] = "0.00"
+        r.update(posted_at="", posted="0", filled="0.00", fill_time="", counted="0.00")
+    cost = lambda r: float(r["post_price"]) + p.fee_per_contract(float(r["post_price"]), maker=True)
+    times = sorted({_when(r[k]) for r in rows for k in ("identified_at", "tip_time")})
+    used, waiting, live = 0.0, [], []
+    for t in [x for x in times if x <= now]:
+        for r in [x for x in live if _when(x["tip_time"]) <= t]:       # expiry: the unfilled part comes back
+            used -= (float(r["posted"]) - float(r["filled"])) * cost(r)
+            live.remove(r)
+        waiting += [r for r in rows if _when(r["identified_at"]) == t]
+        waiting = sorted((r for r in waiting if _when(r["tip_time"]) > t), key=priority)
+        while waiting:
+            r = waiting[0]
+            n = min(int(float(r["contracts"])), int((per_day - used) / cost(r) + 1e-9))
+            if n < 1:
+                break                                               # the line waits behind its first order
+            waiting.pop(0)
+            if calls:
+                time.sleep(PAUSE)
+            calls += 1
+            ts = _patiently(trades, r["ticker"], t, min(_when(r["tip_time"]), now))
+            got, first = fill(r["buy"], float(r["post_price"]), n, ts)
+            r.update(posted_at=t.isoformat(timespec="seconds"), posted=str(n), filled=f"{got:.2f}",
+                     fill_time=first, counted=f"{got:.2f}")
+            used += n * cost(r)
+            live.append(r)
+    return calls
 
 
 def update(folder: Path, now: datetime, per_day: float | None = None,
            trades=fetch_trades, results=None) -> int:
-    """Fill in the re-check columns for every logged order whose game has
-    tipped. Returns how many rows changed."""
+    """Bring every game day that is not finished up to date: which orders
+    were posted, their fills so far, and results once games settle. A day is
+    finished when every order on it has a result. Returns the rows written."""
     from . import tracker
     results = results or tracker.fetch_results
     per_day = orders.Rules().per_day if per_day is None else per_day
-    changed = calls = 0
+    changed = 0
     for path in sorted(folder.glob("*.csv")) if folder.exists() else []:
         with path.open(newline="") as f:
             rows = list(csv.DictReader(f))
-        touched = False
-        for r in rows:
-            if r.get("filled") in ("", None) and _when(r["tip_time"]) <= now:
-                if calls:
-                    time.sleep(PAUSE)
-                calls += 1
-                try:
-                    ts = trades(r["ticker"], _when(r["identified_at"]), _when(r["tip_time"]))
-                except Exception:
-                    continue                        # try again on the next run
-                got, first = fill(r["buy"], float(r["post_price"]), float(r["contracts"]), ts)
-                r["filled"], r["fill_time"] = f"{got:.2f}", first
-                touched = True
-        open_ = [r for r in rows if r.get("filled") not in ("", None) and not r.get("result")]
-        if open_:
-            if calls:
-                time.sleep(PAUSE)
-            calls += 1
+        if not rows or all(r.get("result") and r.get("posted") not in ("", None) for r in rows):
+            continue                                # finished (days checked before posting was modelled are redone once)
+        try:
+            simulate(rows, now, per_day, trades)
+        except Exception as e:
+            print(f"  re-check of {path.stem} put off: {type(e).__name__}")
+            continue                                # leave the file as it was; try again next run
+        tipped = [r for r in rows if _when(r["tip_time"]) <= now]
+        if tipped:
+            time.sleep(PAUSE)
             try:
-                res = results(sorted({r["ticker"] for r in open_}))
+                res = results(sorted({r["ticker"] for r in tipped}))
             except Exception:
                 res = {}
-            for r in open_:
+            for r in tipped:
                 status, outcome = res.get(r["ticker"], ("", ""))
                 if status == "finalized" and outcome in ("yes", "no"):
                     r["result"] = "won" if outcome == r["buy"] else "lost"
-                    touched = True
-        if touched or any(r.get("filled") not in ("", None) and r.get("counted") in ("", None) for r in rows):
-            apply_limit(rows, per_day)
-            for r in rows:
-                if r.get("result") in ("won", "lost") and r.get("counted") not in ("", None):
-                    r["profit"] = f"{profit(float(r['post_price']), float(r['counted']), r['result'] == 'won'):.2f}"
-            with path.open("w", newline="") as f:
-                w = csv.DictWriter(f, orders.LOG_FIELDS, extrasaction="ignore", restval="")
-                w.writeheader()
-                w.writerows(rows)
-            changed += sum(1 for r in rows if r.get("filled") not in ("", None))
+        for r in rows:                              # always from the fill just worked out, never a stored figure
+            r["profit"] = (f"{profit(float(r['post_price']), float(r['filled']), r['result'] == 'won'):.2f}"
+                           if r.get("result") in ("won", "lost") else "")
+        with path.open("w", newline="") as f:
+            w = csv.DictWriter(f, orders.LOG_FIELDS, extrasaction="ignore", restval="")
+            w.writeheader()
+            w.writerows(rows)
+        changed += len(rows)
     return changed
 
 
@@ -152,11 +179,25 @@ def summary(folder: Path) -> dict:
         graded = [r for r in done if r.get("result") in ("won", "lost")]
         days.append({
             "day": path.stem, "orders": len(rows), "checked": len(done),
+            "posted": sum(1 for r in done if float(r.get("posted") or r["contracts"]) > 0),
+            "dollars_posted": round(sum(cost(r, float(r.get("posted") or r["contracts"])) for r in done), 2),
             "filled": sum(1 for r in done if float(r["filled"]) > 0),
             "dollars_filled": round(sum(cost(r, float(r["filled"])) for r in done), 2),
             "dollars_counted": round(sum(cost(r, float(r.get("counted") or 0)) for r in done), 2),
             "won": sum(1 for r in graded if r["result"] == "won" and float(r.get("counted") or 0) > 0),
             "lost": sum(1 for r in graded if r["result"] == "lost" and float(r.get("counted") or 0) > 0),
             "profit": round(sum(float(r.get("profit") or 0) for r in graded), 2),
-            "pending": len(done) - len(graded)})
+            "pending": sum(1 for r in done if float(r["filled"]) > 0 and r not in graded)})
     return {"days": days}
+
+
+def status(folder: Path) -> dict:
+    """ticker|side -> where that order stands, for the Orders tab."""
+    out = {}
+    for path in sorted(folder.glob("*.csv")) if folder.exists() else []:
+        with path.open(newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("result") or r.get("posted") in ("", None):
+                    continue
+                out[f'{r["ticker"]}|{r["buy"]}'] = {"posted": int(float(r["posted"])), "filled": float(r["filled"] or 0)}
+    return out
