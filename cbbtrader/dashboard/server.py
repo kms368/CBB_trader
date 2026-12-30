@@ -200,8 +200,10 @@ def orders_payload(state: State) -> dict:
         models = state.model_games
     games = kalshi.parse_events(raw.get(kalshi.SPREAD_SERIES, []), raw.get(kalshi.TOTAL_SERIES, []))
     now = datetime.now(timezone.utc)
-    return orders.build(board.build_board(games, odds, models, now, None,
-                                          matching.load_aliases(REPO / "data" / "team_aliases.csv")), now,
+    rules = orders.Rules()
+    prm = board.Params(w_spread=rules.model_weight, w_total=rules.model_weight)
+    return orders.build(board.build_board(games, odds, models, now, prm,
+                                          matching.load_aliases(REPO / "data" / "team_aliases.csv")), now, rules,
                         kalshi_at=kalshi_at, lines_at=at if odds else None)
 
 

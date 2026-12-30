@@ -97,8 +97,10 @@ def main(argv=None) -> int:
     shutil.copyfile(server.HERE / "static" / "index.html", site / "index.html")
     (site / ".nojekyll").write_text("")
     # Trades are identified only from sportsbook lines pulled in this same run.
-    # The model file is used only for its consensus mark; fair prices stay on the sportsbook line.
-    sheet = orders.build(board.build_board(games, odds_events, model_games, now, None, aliases), now,
+    # Fair prices are centered on the model's number; the sportsbook line gates and marks consensus.
+    rules = orders.Rules()
+    prm = board.Params(w_spread=rules.model_weight, w_total=rules.model_weight)
+    sheet = orders.build(board.build_board(games, odds_events, model_games, now, prm, aliases), now, rules,
                          kalshi_at=pulled.get("kalshi"), lines_at=pulled.get("odds") if odds_events else None)
     if sheet["refused"]:
         print(f"No trades identified: {sheet['refused']}")

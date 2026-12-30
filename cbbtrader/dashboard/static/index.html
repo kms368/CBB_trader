@@ -114,9 +114,9 @@ tr.playrow td.play { background: var(--good-bg); }
   <div id="banner" class="banner" hidden></div>
   <div class="controls" id="controls">
     <label class="model" title="How far the fair spread moves from the market line toward the ratings model. Measured value so far: about 15%, with wide error bars.">Model weight, spreads
-      <input type="range" id="ws" min="0" max="100" step="5" value="0"><output id="wsOut">0%</output></label>
+      <input type="range" id="ws" min="0" max="100" step="5" value="100"><output id="wsOut">100%</output></label>
     <label class="model" title="Same for totals. Measured value so far: about 10%, with wide error bars.">Model weight, totals
-      <input type="range" id="wt" min="0" max="100" step="5" value="0"><output id="wtOut">0%</output></label>
+      <input type="range" id="wt" min="0" max="100" step="5" value="100"><output id="wtOut">100%</output></label>
     <label>Spread edge at least <input type="number" id="smin" value="1" step="0.5"> ¢</label>
     <label>Under edge at least <input type="number" id="umin" value="3" step="0.5"> ¢</label>
     <label title="A play needs at least this many contracts offered at its price.">At least <input type="number" id="minSize" value="10" step="5" min="0"> contracts</label>
@@ -511,7 +511,7 @@ async function loadOrders() {
   const age = (now - new Date(d.now)) / 60000;
   if (age > 20) box.append(el("div", { class: "banner", text: "These prices are " + ago(d.now, now.toISOString()) + " old." }));
   box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) the first time it appears, to be re-checked after the game. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
-    " a game, split by edge, tails first, and no more than $" + r.per_day + " filled in a day. Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
+    " a game, split by edge, tails first, and no more than $" + r.per_day + " filled in a day. Fair prices are centered on " + (r.model_weight >= 1 ? "the model's number" : r.model_weight > 0 ? "a blend of the sportsbook line and the model's number" : "the sportsbook line") + ". Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
   if (d.refused) { box.append(el("div", { class: "banner", text: "No trades identified. " + d.refused + " Trades are only identified when both are pulled together." })); return; }
   const days = (d.recheck && d.recheck.days) || [];
   if (days.length) {
