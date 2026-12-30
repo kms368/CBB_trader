@@ -120,6 +120,7 @@ tr.playrow td.play { background: var(--good-bg); }
     <label>Spread edge at least <input type="number" id="smin" value="3" step="0.5"> ¢</label>
     <label>Under edge at least <input type="number" id="umin" value="3" step="0.5"> ¢</label>
     <label title="An edge this large usually means a pricing error or an empty order book, so it is not flagged.">Edge under <input type="number" id="emax" value="15" step="1" min="1"> ¢</label>
+    <label title="A strike whose bid and ask are further apart than this is not flagged: the book is too thin to trust the quote.">Bid-ask gap at most <input type="number" id="gmax" value="6" step="1" min="1"> ¢</label>
     <label title="A play needs at least this many contracts offered at its price.">At least <input type="number" id="minSize" value="10" step="5" min="0"> contracts</label>
     <label title="Only flag bets priced inside this range. Narrow it to leave out long shots and near-certainties.">Price <input type="number" id="pmin" value="1" min="1" max="99"> to <input type="number" id="pmax" value="99" min="1" max="99"> ¢</label>
     <label><input type="checkbox" id="onlyPlays"> only games with plays</label>
@@ -163,7 +164,7 @@ const hcap = x => (x > 0 ? "+" : x < 0 ? "-" : "") + Math.abs(x).toFixed(1);
 // Edges and flags, worked out here from each strike's fair price and quotes.
 function derive(d) {
   const ws = d.sliders ? +$("ws").value / 100 : 0, wt = d.sliders ? +$("wt").value / 100 : 0;
-  const smin = ($("smin").value || 0) / 100, umin = ($("umin").value || 0) / 100, emax = (+$("emax").value || 100) / 100;
+  const smin = ($("smin").value || 0) / 100, umin = ($("umin").value || 0) / 100, emax = (+$("emax").value || 100) / 100, gmax = (+$("gmax").value || 100) / 100;
   const minSize = +$("minSize").value || 0, pmin = (+$("pmin").value || 1) / 100, pmax = (+$("pmax").value || 99) / 100;
   const fits = (price, size) => price !== null && price >= pmin - 1e-9 && price <= pmax + 1e-9 && (size || 0) >= minSize;
   const now = d.clock === "fixed" ? new Date(d.now) : new Date();
@@ -194,8 +195,9 @@ function derive(d) {
           r.rest_yes = rest(fair, bid + 0.01);
           r.rest_no = rest(1 - fair, 1 - ask + 0.01);
         }
+        const tight = bid !== null && ask !== null && ask - bid <= gmax + 1e-9;
         if (!canFlag) continue;
-        if (s.kind === "spread") {
+        if (!tight) { /* wide or one-sided book: no flag */ } else if (s.kind === "spread") {
           const y = r.take_yes, n = r.take_no;
           const side = y !== null && (n === null || y >= n) ? "yes" : n !== null ? "no" : null;
           if (side && r["take_" + side] >= smin && r["take_" + side] < emax - 1e-9 && (side === "yes" ? fits(ask, r.yes_ask_size) : fits(1 - bid, r.yes_bid_size))) {
@@ -372,7 +374,9 @@ function renderPlays(d, s) {
     else if (b.edge > cur.edge) groups.set(k, Object.assign({}, b, { more: cur.more + 1 }));
     else cur.more++;
   }
-  const all = [...groups.values()].sort((a, b) => b.edge - a.edge);
+  // Games in tip order, each game's plays together with the largest edge first.
+  const tipOf = b => b.game.tip || "", name = b => b.game.teams.join(" vs ");
+  const all = [...groups.values()].sort((a, b) => tipOf(a).localeCompare(tipOf(b)) || name(a).localeCompare(name(b)) || b.edge - a.edge);
   const age = d.source === "live" && s.kalshi_at ? "Kalshi prices from " + ago(s.kalshi_at, d.now) : "";
   box.append(el("div", { class: "cap" }, el("b", { text: all.length ? all.length + (all.length === 1 ? " play" : " plays") + " right now" : "No plays right now" }),
     el("span", { class: "small", style: "margin-left:10px", text: age })));
@@ -609,7 +613,7 @@ $("sync").addEventListener("click", () => loadRuns(true));
 $("refresh").addEventListener("click", () => refresh(false));
 $("refreshOdds").addEventListener("click", () => refresh(true));
 for (const id of ["ws", "wt"]) $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "%"; soon(); });
-for (const id of ["smin", "umin", "emax", "minSize", "pmin", "pmax"]) $(id).addEventListener("input", soon);
+for (const id of ["smin", "umin", "emax", "gmax", "minSize", "pmin", "pmax"]) $(id).addEventListener("input", soon);
 for (const id of ["onlyPlays", "full", "noLine"]) $(id).addEventListener("change", () => st.data && render(st.data));
 function autoChanged() {
   clearInterval(st.timer);

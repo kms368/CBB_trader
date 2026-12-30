@@ -57,6 +57,7 @@ class Rules:
     win_cap_under: float = 0.50
     spread_min: float = 0.03        # edge per contract after the maker fee
     under_min: float = 0.03
+    max_gap: float = 0.06           # skip a strike whose ask is more than this above its bid, or that lacks either
     max_edge: float = 0.15          # an edge this large or larger is taken as a pricing or quote error: no order
     tail_strikes: int = 3
     max_orders: int = 4
@@ -67,7 +68,7 @@ class Rules:
         return (f"game{self.per_game:g}-min{round(self.min_price * 100)}c-"
                 f"{'consensus' if self.need_consensus else 'any'}-tail{self.tail_strikes}-"
                 f"win{self.win_cap:g}under{round(self.win_cap_under * 100)}c-model{round(self.model_weight * 100)}-"
-                f"edge{self.spread_min * 100:g}and{self.under_min * 100:g}to{self.max_edge * 100:g}c")
+                f"edge{self.spread_min * 100:g}and{self.under_min * 100:g}to{self.max_edge * 100:g}c-gap{self.max_gap * 100:g}c")
 
 
 def maker_edge(fair: float, price: float) -> float:
@@ -119,6 +120,8 @@ def _candidates(section: dict, rules: Rules, where: dict[str, int]) -> list[dict
     out = []
     for r in rows:
         away = where.get(r["ticker"], 0)
+        if r["yes_bid"] is None or r["yes_ask"] is None or r["yes_ask"] - r["yes_bid"] > rules.max_gap + 1e-9:
+            continue                    # thin or one-sided book: the quote says little about the price
         sides = [("yes", r["fair_yes"], r["yes_bid"], r["yes_ask"])] if spread else []
         no_bid = None if r["yes_ask"] is None else 1.0 - r["yes_ask"]
         no_ask = None if r["yes_bid"] is None else 1.0 - r["yes_bid"]
@@ -235,7 +238,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
             "rules": {"per_game": rules.per_game, "per_day": rules.per_day, "min_price": rules.min_price,
                       "need_consensus": rules.need_consensus, "tag": rules.tag(),
                       "model_weight": rules.model_weight,
-                      "spread_min": rules.spread_min, "under_min": rules.under_min, "max_edge": rules.max_edge,
+                      "spread_min": rules.spread_min, "under_min": rules.under_min, "max_edge": rules.max_edge, "max_gap": rules.max_gap,
                       "tail_strikes": rules.tail_strikes},
             "games": sheet}
 

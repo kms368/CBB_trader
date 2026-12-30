@@ -25,10 +25,19 @@ def games_board(marks=None):
 def sheet(kalshi_at=NOW, lines_at=NOW, marks=None, **kw):
     kw.setdefault("need_consensus", marks is not None)     # most tests are about the other rules
     kw.setdefault("model_weight", 0.0)                     # and price off the sportsbook line
+    kw.setdefault("max_gap", 1.0)                          # the sample books are thin: the gap rule has its own test
     return orders.build(games_board(marks), NOW, orders.Rules(**kw), kalshi_at=kalshi_at, lines_at=lines_at)
 
 
 class Orders(unittest.TestCase):
+    def test_a_wide_bid_ask_gap_is_skipped(self):
+        self.assertEqual(orders.Rules().max_gap, 0.06)
+        every = [o for g in sheet()["games"] for o in g["orders"]]
+        tight = [o for g in sheet(max_gap=0.06)["games"] for o in g["orders"]]
+        self.assertTrue(any(o["ask"] - o["bid"] > 0.06 for o in every))
+        self.assertTrue(tight and all(o["ask"] - o["bid"] <= 0.06 + 1e-9 for o in tight))
+        self.assertEqual(sheet(max_gap=0.0)["games"], [])
+
     def test_an_edge_of_fifteen_cents_or_more_is_left_out(self):
         loose = [o["edge"] for g in sheet(max_edge=1.0)["games"] for o in g["orders"]]
         tight = [o["edge"] for g in sheet(max_edge=0.06)["games"] for o in g["orders"]]
@@ -211,7 +220,7 @@ class Orders(unittest.TestCase):
             rows = read(tmp)
             self.assertTrue(rows)
             self.assertTrue(all(float(r["post_price"]) >= floor for r in rows))
-            self.assertEqual({r["rules"] for r in rows}, {orders.Rules(min_price=floor, need_consensus=False, model_weight=0.0).tag()})
+            self.assertEqual({r["rules"] for r in rows}, {orders.Rules(min_price=floor, need_consensus=False, model_weight=0.0, max_gap=1.0).tag()})
             per_game = {}
             for r in rows:
                 per_game[r["game"]] = per_game.get(r["game"], 0) + float(r["dollars"])
