@@ -17,6 +17,10 @@ def sig(at, strike, signal, bid, ask, bet, edge, *, market="spread", team="Oklah
 
 
 class Logging(unittest.TestCase):
+    def test_a_wide_bid_ask_gap_is_no_play(self):
+        rows = [sig("2026-12-28T02:00:00+00:00", 150.5, "take_no", 0.40, 0.47, "Under 150.5: buy No at 0.60", 0.05, market="total", team="")]
+        self.assertEqual(t.add_plays([], rows), 0)
+
     def test_plays_need_three_cents_and_under_fifteen(self):
         at = "2026-12-28T02:00:00+00:00"
         rows = [sig(at, 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.02),
