@@ -82,6 +82,10 @@ is public, like this repository. It holds prices only, never a key.
   (model -18 is priced as -18.9, model -25 as -27.2), up to a 30 point spread,
   because favorites that big have beaten the model's number by that much over
   two seasons. The board shows the corrected number.
+  An order needs at least 3 cents of edge after the maker fee, on spreads and
+  unders alike, and an edge of 15 cents or more is left out as a likely
+  pricing or quote error. The board and the tracker use the same two limits.
+  The model's median is shown beside each bet for reference.
   No order is posted below 6 cents, and below 50 cents an order risks only
   what would win $100 (about $14 at 12 cents). Only sides marked consensus yes get
   orders: all three ratings systems in the model file (KenPom, EvanMiya,

@@ -29,6 +29,12 @@ def sheet(kalshi_at=NOW, lines_at=NOW, marks=None, **kw):
 
 
 class Orders(unittest.TestCase):
+    def test_an_edge_of_fifteen_cents_or_more_is_left_out(self):
+        loose = [o["edge"] for g in sheet(max_edge=1.0)["games"] for o in g["orders"]]
+        tight = [o["edge"] for g in sheet(max_edge=0.06)["games"] for o in g["orders"]]
+        self.assertTrue(any(e >= 0.06 for e in loose))
+        self.assertTrue(tight and all(e < 0.06 for e in tight))
+
     def test_every_order_obeys_the_rules(self):
         s = sheet()
         self.assertTrue(s["games"])
@@ -36,7 +42,8 @@ class Orders(unittest.TestCase):
             self.assertLessEqual(g["dollars"], 100 + 1e-6)
             self.assertLessEqual(len(g["orders"]), 4)
             for o in g["orders"]:
-                minimum = 0.03 if o["kind"] == "total" else 0.01
+                minimum = 0.03
+                self.assertLess(o["edge"], 0.15)
                 self.assertGreaterEqual(orders.maker_edge(o["fair"], o["post"]), minimum - 1e-6)
                 self.assertGreaterEqual(o["max_price"], o["post"])
                 self.assertLess(orders.maker_edge(o["fair"], o["max_price"] + 0.01), minimum)

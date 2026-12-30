@@ -146,7 +146,7 @@ class Snapshot(unittest.TestCase):
     def test_logged_run_round_trips(self):
         from cbbtrader import feed
         games = kalshi.parse_events(SAMPLE["kalshi"]["KXNCAAMBSPREAD"], SAMPLE["kalshi"]["KXNCAAMBTOTAL"])
-        rows, _ = feed.build_rows(games, oddsapi.parse(SAMPLE["odds"]), NOW)
+        rows, _ = feed.build_rows(games, oddsapi.parse(SAMPLE["odds"]), NOW, spread_min=board.Params().spread_min)
         rows = [{k: "" if v is None else str(v) for k, v in r.items()} for r in rows]
         logged = {g["key"]: g for g in board.board_from_snapshot(rows)}
         live = {g["key"]: g for g in sample_board()}
