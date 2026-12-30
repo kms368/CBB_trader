@@ -44,7 +44,7 @@ month.
 The board is a web page. Every 10-minute run rebuilds it and publishes it
 with GitHub Pages, so opening it is a bookmark:
 
-**https://kms368.github.io/cbb_trader/**
+**https://kms368.github.io/CBB_trader/**
 
 Nothing to install and no Terminal. It needs Pages turned on once: in the
 repository on GitHub, Settings, Pages, Source: **GitHub Actions**. The page
