@@ -166,12 +166,13 @@ def update(folder: Path, now: datetime, per_day: float | None = None,
     return changed
 
 
-def summary(folder: Path) -> dict:
-    """Totals by game day for the page and the run log."""
+def summary(folder: Path, tag: str | None = None) -> dict:
+    """Totals by game day for the page and the run log. With a rules tag, only orders identified
+    under those rules are counted, so the page does not mix in results from earlier rule sets."""
     days = []
     for path in sorted(folder.glob("*.csv")) if folder.exists() else []:
         with path.open(newline="") as f:
-            rows = list(csv.DictReader(f))
+            rows = [r for r in csv.DictReader(f) if tag is None or r.get("rules") == tag]
         done = [r for r in rows if r.get("filled") not in ("", None)]
         if not done:
             continue

@@ -117,6 +117,19 @@ class Update(unittest.TestCase):
         self.assertEqual((out[0]["posted"], out[0]["filled"], out[0]["result"], float(out[0]["profit"])),
                          ("100", "0.00", "won", 0.0))
 
+    def test_the_summary_can_count_only_one_rule_set(self):
+        a, b = row("G1", "T1", "no", 0.42, 100), row("G2", "T2", "no", 0.42, 100)
+        b["rules"] = "old"
+        with tempfile.TemporaryDirectory() as tmp:
+            with (Path(tmp) / "2026-12-28.csv").open("w", newline="") as f:
+                w = csv.DictWriter(f, orders.LOG_FIELDS)
+                w.writeheader()
+                w.writerows([dict(a, posted="100", filled="0.00"), dict(b, posted="100", filled="100.00", result="won", profit="57.00")])
+            self.assertEqual(recheck.summary(Path(tmp))["days"][0]["orders"], 2)
+            day = recheck.summary(Path(tmp), "t")["days"][0]
+            self.assertEqual((day["orders"], day["filled"], day["profit"]), (1, 0, 0))
+            self.assertEqual(recheck.summary(Path(tmp), "none of these")["days"], [])
+
     def test_a_finished_day_is_left_alone(self):
         r = row("G1", "T1", "no", 0.42, 100)
         r.update(posted="100", filled="7.00", result="won", profit="1.00")
