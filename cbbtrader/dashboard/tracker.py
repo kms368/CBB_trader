@@ -33,7 +33,7 @@ MIN_SIZE = 10.0             # contracts that must be offered at the logged price
 FIELDS = ["id", "logged_at", "day", "game", "teams", "tip_time", "market", "side", "bet", "ticker",
           "buy", "strike", "price", "fair", "edge", "size", "books", "status", "close", "clv", "units"]
 # The page shows only bets on games from this game day (US Eastern) on. Older ones stay in the log file.
-SINCE_DAY = "2026-12-29"
+SINCE_DAY = "2026-12-30"
 MIN_PRICE = 0.06                     # no play priced below 6 cents
 MAX_GAP = 0.06                       # no play on a strike whose bid and ask are further apart than this
 MIN_EDGE, MAX_EDGE = 0.03, 0.15      # plays need 3 cents of edge; 15 cents or more is taken as an error
