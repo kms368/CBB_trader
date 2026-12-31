@@ -86,7 +86,9 @@ is public, like this repository. It holds prices only, never a key.
   unders alike, and an edge of 15 cents or more is left out as a likely
   pricing or quote error. A strike whose bid and ask are more than 6 cents
   apart, or that lacks either, is skipped. Nothing priced below 6 cents is
-  shown as a play. The board and the tracker use the
+  shown as a play. The Tracker tab and the Orders tab's totals show
+  only bets on games from Dec 30 on. Earlier ones stay in the log files
+  on the `feed-data` branch. The board and the tracker use the
   same limits, and the board lists plays game by game in tip order.
   The model's median is shown beside each bet for reference.
   No order is posted below 6 cents, and below 50 cents an order risks only

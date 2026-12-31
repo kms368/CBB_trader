@@ -17,6 +17,10 @@ def sig(at, strike, signal, bid, ask, bet, edge, *, market="spread", team="Oklah
 
 
 class Logging(unittest.TestCase):
+    def test_the_page_shows_only_games_from_dec_30_on(self):
+        plays = [dict(id="old", day="2026-12-29"), dict(id="first", day="2026-12-30"), dict(id="new", day="2026-12-31")]
+        self.assertEqual([pl["id"] for pl in t.current(plays)], ["first", "new"])
+
     def test_a_price_under_six_cents_is_no_play(self):
         rows = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.04)]
         self.assertEqual(t.add_plays([], rows), 0)

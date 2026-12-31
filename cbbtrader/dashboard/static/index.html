@@ -471,7 +471,7 @@ async function loadTracker() {
   catch (e) { box.replaceChildren(el("div", { class: "empty", text: "No tracker data yet. It appears after the next feed run." })); return; }
   box.replaceChildren();
   box.append(el("p", { class: "muted small", text: "One play per side of a game, logged the first time it passes the rules with at least " + d.min_size +
-    " contracts offered, at the Kalshi price then. Each risks " + d.stake + " units including the fee. Results are Kalshi's settlement. CLV is Kalshi's price for the same bet just before tip, less the price logged. The ± treats each day of games as one observation." }));
+    " contracts offered, at the Kalshi price then. Only games from " + (d.since_day ? new Date(d.since_day + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }) : "the start") + " on are shown. Each risks " + d.stake + " units including the fee. Results are Kalshi's settlement. CLV is Kalshi's price for the same bet just before tip, less the price logged. The ± treats each day of games as one observation." }));
   const sb = el("tbody");
   let group = "";
   for (const r of d.summary) {
@@ -539,7 +539,7 @@ async function loadOrders() {
         el("td", { text: x.won + "-" + x.lost + (x.pending ? " (" + x.pending + " pending)" : "") }),
         el("td", { class: x.profit >= 0 ? "won" : "lost", text: (x.profit >= 0 ? "+$" : "-$") + Math.abs(x.profit).toFixed(2) })));
     }
-    box.append(el("h3", { text: "Paper results by game day" }), el("p", { class: "muted small", text: "Orders are posted in priority order, tails first and then the largest edge, and only while filled dollars plus resting dollars stay within $" + r.per_day + " for the game day. The rest wait for an order to expire unfilled at tip. A posted order counts as filled when Kalshi's public trades show someone selling at its price or lower between posting and tip." }),
+    box.append(el("h3", { text: "Paper results by game day" }), el("p", { class: "muted small", text: "Game days from Dec 30 on. Orders are posted in priority order, tails first and then the largest edge, and only while filled dollars plus resting dollars stay within $" + r.per_day + " for the game day. The rest wait for an order to expire unfilled at tip. A posted order counts as filled when Kalshi's public trades show someone selling at its price or lower between posting and tip." }),
       el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { text: "Identified" }),
         el("th", { text: "Posted" }), el("th", { text: "Filled" }), el("th", { text: "Filled $" }), el("th", { text: "Won-lost" }), el("th", { text: "Profit" }))), tb)));
   }

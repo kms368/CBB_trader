@@ -108,7 +108,7 @@ def main(argv=None) -> int:
     if args.out:
         try:                                    # the re-check must never stop the log or the board
             n = recheck.update(Path(args.out) / "orders", now)
-            sheet["recheck"] = recheck.summary(Path(args.out) / "orders")
+            sheet["recheck"] = recheck.summary(Path(args.out) / "orders", tracker.SINCE_DAY)
             sheet["status"] = recheck.status(Path(args.out) / "orders")
             print(f"Re-check: {n} orders brought up to date")
         except Exception as e:

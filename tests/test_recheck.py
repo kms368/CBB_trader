@@ -117,6 +117,16 @@ class Update(unittest.TestCase):
         self.assertEqual((out[0]["posted"], out[0]["filled"], out[0]["result"], float(out[0]["profit"])),
                          ("100", "0.00", "won", 0.0))
 
+    def test_the_summary_can_start_at_a_game_day(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for day in ("2026-12-28", "2026-12-29"):
+                with (Path(tmp) / f"{day}.csv").open("w", newline="") as f:
+                    w = csv.DictWriter(f, orders.LOG_FIELDS)
+                    w.writeheader()
+                    w.writerows([dict(row("G1", "T1", "no", 0.42, 100), posted="100", filled="0.00")])
+            self.assertEqual([d["day"] for d in recheck.summary(Path(tmp))["days"]], ["2026-12-28", "2026-12-29"])
+            self.assertEqual([d["day"] for d in recheck.summary(Path(tmp), "2026-12-29")["days"]], ["2026-12-29"])
+
     def test_a_finished_day_is_left_alone(self):
         r = row("G1", "T1", "no", 0.42, 100)
         r.update(posted="100", filled="7.00", result="won", profit="1.00")
