@@ -17,14 +17,9 @@ def sig(at, strike, signal, bid, ask, bet, edge, *, market="spread", team="Oklah
 
 
 class Logging(unittest.TestCase):
-    def test_the_page_shows_only_plays_made_under_the_current_rules(self):
-        base = dict(tip_time="2026-12-31T23:00+00:00", status="open", units="")
-        plays = [dict(base, id="old", logged_at="2026-12-29T10:00:00+00:00", price="0.40", edge="0.05"),
-                 dict(base, id="cheap", logged_at="2026-12-31T10:00:00+00:00", price="0.05", edge="0.05"),
-                 dict(base, id="thin", logged_at="2026-12-31T10:00:00+00:00", price="0.40", edge="0.02"),
-                 dict(base, id="huge", logged_at="2026-12-31T10:00:00+00:00", price="0.40", edge="0.20"),
-                 dict(base, id="good", logged_at="2026-12-31T10:00:00+00:00", price="0.40", edge="0.05")]
-        self.assertEqual([pl["id"] for pl in t.current(plays)], ["good"])
+    def test_the_page_shows_only_games_from_dec_29_on(self):
+        plays = [dict(id="old", day="2026-12-28"), dict(id="first", day="2026-12-29"), dict(id="new", day="2026-12-31")]
+        self.assertEqual([pl["id"] for pl in t.current(plays)], ["first", "new"])
 
     def test_a_price_under_six_cents_is_no_play(self):
         rows = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.04)]

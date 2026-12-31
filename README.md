@@ -87,7 +87,7 @@ is public, like this repository. It holds prices only, never a key.
   pricing or quote error. A strike whose bid and ask are more than 6 cents
   apart, or that lacks either, is skipped. Nothing priced below 6 cents is
   shown as a play. The Tracker tab and the Orders tab's totals show
-  only bets made under the current rules. Earlier ones stay in the log files
+  only bets on games from Dec 29 on. Earlier ones stay in the log files
   on the `feed-data` branch. The board and the tracker use the
   same limits, and the board lists plays game by game in tip order.
   The model's median is shown beside each bet for reference.

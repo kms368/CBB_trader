@@ -32,9 +32,8 @@ STAKE = 0.5                 # units risked per play
 MIN_SIZE = 10.0             # contracts that must be offered at the logged price
 FIELDS = ["id", "logged_at", "day", "game", "teams", "tip_time", "market", "side", "bet", "ticker",
           "buy", "strike", "price", "fair", "edge", "size", "books", "status", "close", "clv", "units"]
-# The page shows only plays made under the current rules: logged after the bid-ask gap rule went live,
-# and inside today's price and edge limits. Older plays stay in the log file, off the page.
-SINCE = "2026-12-30T22:45:00+00:00"
+# The page shows only bets on games from this game day (US Eastern) on. Older ones stay in the log file.
+SINCE_DAY = "2026-12-29"
 MIN_PRICE = 0.06                     # no play priced below 6 cents
 MAX_GAP = 0.06                       # no play on a strike whose bid and ask are further apart than this
 MIN_EDGE, MAX_EDGE = 0.03, 0.15      # plays need 3 cents of edge; 15 cents or more is taken as an error
@@ -273,20 +272,13 @@ def save_plays(path: Path, plays: list[dict]) -> None:
 
 
 def current(plays: list[dict]) -> list[dict]:
-    """The plays made under the rules as they stand now."""
-    keep = []
-    for pl in plays:
-        price, edge = _fl(pl.get("price")), _fl(pl.get("edge"))
-        when = _when(pl.get("logged_at", ""))
-        if (when and when >= _when(SINCE) and price is not None and price >= MIN_PRICE - 1e-9
-                and edge is not None and MIN_EDGE - 1e-9 <= edge < MAX_EDGE - 1e-9):
-            keep.append(pl)
-    return keep
+    """The plays on games from SINCE_DAY on."""
+    return [pl for pl in plays if (pl.get("day") or "") >= SINCE_DAY]
 
 
 def payload(plays: list[dict], now: datetime) -> dict:
     plays = current(plays)
-    return {"now": now.isoformat(timespec="seconds"), "stake": STAKE, "min_size": MIN_SIZE, "since": SINCE,
+    return {"now": now.isoformat(timespec="seconds"), "stake": STAKE, "min_size": MIN_SIZE, "since_day": SINCE_DAY,
             "summary": summarize(plays),
             "plays": sorted(plays, key=lambda pl: (pl["tip_time"], pl["logged_at"]), reverse=True)}
 
