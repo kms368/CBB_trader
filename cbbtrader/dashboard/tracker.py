@@ -32,6 +32,7 @@ STAKE = 0.5                 # units risked per play
 MIN_SIZE = 10.0             # contracts that must be offered at the logged price
 FIELDS = ["id", "logged_at", "day", "game", "teams", "tip_time", "market", "side", "bet", "ticker",
           "buy", "strike", "price", "fair", "edge", "size", "books", "status", "close", "clv", "units"]
+MIN_PRICE = 0.06                     # no play priced below 6 cents
 MAX_GAP = 0.06                       # no play on a strike whose bid and ask are further apart than this
 MIN_EDGE, MAX_EDGE = 0.03, 0.15      # plays need 3 cents of edge; 15 cents or more is taken as an error
 EDGE_TIERS = ((0.0, "under 1%"), (0.01, "1 to 2.9%"), (0.03, "3 to 5.9%"), (0.06, "6% and up"))
@@ -63,7 +64,7 @@ def _candidate(r: dict) -> dict | None:
     tip = _when(r.get("tip_time", ""))
     if price is None or fair_yes is None or edge is None or tip is None or r.get("center_source") != "books":
         return None
-    if bid is None or ask is None or ask - bid > MAX_GAP + 1e-9:
+    if bid is None or ask is None or ask - bid > MAX_GAP + 1e-9 or price < MIN_PRICE - 1e-9:
         return None
     if r.get("match") == "one":             # paired with the sportsbooks on one team name only: can be the wrong game
         return None

@@ -17,18 +17,22 @@ def sig(at, strike, signal, bid, ask, bet, edge, *, market="spread", team="Oklah
 
 
 class Logging(unittest.TestCase):
+    def test_a_price_under_six_cents_is_no_play(self):
+        rows = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.04)]
+        self.assertEqual(t.add_plays([], rows), 0)
+
     def test_a_wide_bid_ask_gap_is_no_play(self):
         rows = [sig("2026-12-28T02:00:00+00:00", 150.5, "take_no", 0.40, 0.47, "Under 150.5: buy No at 0.60", 0.05, market="total", team="")]
         self.assertEqual(t.add_plays([], rows), 0)
 
     def test_plays_need_three_cents_and_under_fifteen(self):
         at = "2026-12-28T02:00:00+00:00"
-        rows = [sig(at, 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.02),
+        rows = [sig(at, 8.5, "take_no", 0.92, 0.93, "Louisiana-Monroe +8.5: buy No at 0.08", 0.02),
                 sig(at, 150.5, "take_no", 0.40, 0.42, "Under 150.5: buy No at 0.60", 0.15, market="total", team="")]
         self.assertEqual(t.add_plays([], rows), 0)
 
     def test_one_play_per_side_on_the_best_line(self):
-        rows = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.035),
+        rows = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.92, 0.93, "Louisiana-Monroe +8.5: buy No at 0.08", 0.035),
                 sig("2026-12-28T02:00:00+00:00", 12.5, "take_no", 0.90, 0.91, "Louisiana-Monroe +12.5: buy No at 0.10", 0.042),
                 sig("2026-12-28T02:00:00+00:00", 150.5, "take_no", 0.40, 0.42, "Under 150.5: buy No at 0.60", 0.04, market="total", team="")]
         plays = []
@@ -40,7 +44,7 @@ class Logging(unittest.TestCase):
         self.assertEqual(next(pl for pl in plays if pl["market"] == "total")["side"], "Under")
 
     def test_a_logged_play_is_never_replaced(self):
-        first = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.95, 0.96, "Louisiana-Monroe +8.5: buy No at 0.05", 0.035)]
+        first = [sig("2026-12-28T02:00:00+00:00", 8.5, "take_no", 0.92, 0.93, "Louisiana-Monroe +8.5: buy No at 0.08", 0.035)]
         later = [sig("2026-12-28T10:00:00+00:00", 12.5, "take_no", 0.90, 0.91, "Louisiana-Monroe +12.5: buy No at 0.10", 0.05)]
         plays = []
         t.add_plays(plays, first)

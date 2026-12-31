@@ -85,7 +85,8 @@ is public, like this repository. It holds prices only, never a key.
   An order needs at least 3 cents of edge after the maker fee, on spreads and
   unders alike, and an edge of 15 cents or more is left out as a likely
   pricing or quote error. A strike whose bid and ask are more than 6 cents
-  apart, or that lacks either, is skipped. The board and the tracker use the
+  apart, or that lacks either, is skipped. Nothing priced below 6 cents is
+  shown as a play. The board and the tracker use the
   same limits, and the board lists plays game by game in tip order.
   The model's median is shown beside each bet for reference.
   No order is posted below 6 cents, and below 50 cents an order risks only
