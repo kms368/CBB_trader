@@ -209,9 +209,13 @@ def orders_payload(state: State) -> dict:
 
 def tracker_payload() -> dict:
     """The play log as the scheduled run last wrote it to the feed-data branch."""
-    from . import tracker
-    text = _git("show", f"{FEED_REF}:data/tracker/plays.csv")
-    return tracker.payload(list(csv.DictReader(io.StringIO(text))), datetime.now(timezone.utc))
+    import tempfile
+    from pathlib import Path
+    from . import recheck, tracker
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in _git("ls-tree", "--name-only", FEED_REF, "data/orders/").split():
+            (Path(tmp) / Path(name).name).write_text(_git("show", f"{FEED_REF}:{name}"))
+        return recheck.track(Path(tmp), tracker.SINCE_DAY, datetime.now(timezone.utc))
 
 
 # --- HTTP --------------------------------------------------------------------

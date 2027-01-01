@@ -126,7 +126,7 @@ def simulate(rows: list[dict], now: datetime, per_day: float, trades=fetch_trade
 
 
 def update(folder: Path, now: datetime, per_day: float | None = None,
-           trades=fetch_trades, results=None) -> int:
+           trades=fetch_trades, results=None, close_mid=None) -> int:
     """Bring every game day that is not finished up to date: which orders
     were posted, their fills so far, and results once games settle. A day is
     finished when every order on it has a result. Returns the rows written."""
@@ -137,7 +137,7 @@ def update(folder: Path, now: datetime, per_day: float | None = None,
     for path in sorted(folder.glob("*.csv")) if folder.exists() else []:
         with path.open(newline="") as f:
             rows = list(csv.DictReader(f))
-        if not rows or all(r.get("result") and r.get("posted") not in ("", None) for r in rows):
+        if not rows or all(r.get("result") and r.get("posted") not in ("", None) and r.get("close") for r in rows):
             continue                                # finished (days checked before posting was modelled are redone once)
         try:
             simulate(rows, now, per_day, trades)
@@ -155,6 +155,7 @@ def update(folder: Path, now: datetime, per_day: float | None = None,
                 status, outcome = res.get(r["ticker"], ("", ""))
                 if status == "finalized" and outcome in ("yes", "no"):
                     r["result"] = "won" if outcome == r["buy"] else "lost"
+        closes(tipped, close_mid or tracker.fetch_close_mid)
         for r in rows:                              # always from the fill just worked out, never a stored figure
             r["profit"] = (f"{profit(float(r['post_price']), float(r['filled']), r['result'] == 'won'):.2f}"
                            if r.get("result") in ("won", "lost") else "")
@@ -164,6 +165,76 @@ def update(folder: Path, now: datetime, per_day: float | None = None,
             w.writerows(rows)
         changed += len(rows)
     return changed
+
+
+def closes(tipped: list[dict], close_mid) -> None:
+    """Fill in Kalshi's price for each order's side just before tip, for closing line value."""
+    by_tip: dict[str, list[dict]] = {}
+    for r in tipped:
+        if not r.get("close"):
+            by_tip.setdefault(r["tip_time"], []).append(r)
+    for tip, group in sorted(by_tip.items()):
+        time.sleep(PAUSE)
+        try:
+            mids = close_mid(sorted({r["ticker"] for r in group}), _when(tip))
+        except Exception:
+            continue                                # the price history is a nice-to-have: try again next run
+        for r in group:
+            mid = mids.get(r["ticker"])
+            r["close"] = "none" if mid is None else f"{mid if r['buy'] == 'yes' else 1.0 - mid:.4f}"
+
+
+TIERS = {
+    "Market": lambda r: "Unders" if r["bet"].startswith("Under ") else "Spreads",
+    "Distance": lambda r: "Tails (3+ strikes out)" if r.get("tail") == "yes" else "Near the line",
+    "Edge": lambda r: "3 to 5.9c" if float(r["edge"]) < 0.06 else "6 to 9.9c" if float(r["edge"]) < 0.10 else "10c and up",
+    "Price": lambda r: ("6 to 24c" if float(r["post_price"]) < 0.25 else "25 to 49c" if float(r["post_price"]) < 0.50
+                        else "50 to 74c" if float(r["post_price"]) < 0.75 else "75c and up"),
+}
+
+
+def _line(label: str, group: str, rows: list[dict]) -> dict:
+    cost = lambda r, n: n * (float(r["post_price"]) + p.fee_per_contract(float(r["post_price"]), maker=True))
+    graded = [r for r in rows if r.get("result") in ("won", "lost")]
+    filled = [r for r in graded if float(r.get("filled") or 0) > 0]
+    risk = sum(cost(r, float(r["filled"])) for r in filled)
+    gain = sum(profit(float(r["post_price"]), float(r["filled"]), r["result"] == "won") for r in filled)
+    all_risk = sum(cost(r, float(r["contracts"])) for r in graded)
+    all_gain = sum(profit(float(r["post_price"]), float(r["contracts"]), r["result"] == "won") for r in graded)
+    clv = [float(r["close"]) - float(r["post_price"]) for r in rows if r.get("close") not in ("", None, "none")]
+    return {"label": label, "group": group, "orders": len(rows),
+            "posted": sum(1 for r in rows if float(r.get("posted") or 0) > 0),
+            "filled": sum(1 for r in rows if float(r.get("filled") or 0) > 0),
+            "won": sum(1 for r in filled if r["result"] == "won"), "lost": sum(1 for r in filled if r["result"] == "lost"),
+            "dollars": round(risk, 2), "profit": round(gain, 2), "roi": round(gain / risk, 4) if risk else None,
+            "all_won": sum(1 for r in graded if r["result"] == "won"), "all_lost": sum(1 for r in graded if r["result"] == "lost"),
+            "all_roi": round(all_gain / all_risk, 4) if all_risk else None,
+            "clv": round(sum(clv) / len(clv), 4) if clv else None, "closes": len(clv), "beat_close": sum(1 for x in clv if x > 0)}
+
+
+def track(folder: Path, since_day: str, now: datetime) -> dict:
+    """The Tracker tab: every paper order identified under the order rules from since_day on, with
+    what was posted, what filled, the result and the closing price, and the record broken down."""
+    rows = []
+    for path in sorted(folder.glob("*.csv")) if folder.exists() else []:
+        if path.stem >= since_day:
+            with path.open(newline="") as f:
+                rows.extend(csv.DictReader(f))
+    lines = [_line("All orders", "", rows)]
+    for group, key in TIERS.items():
+        names: dict[str, list[dict]] = {}
+        for r in rows:
+            names.setdefault(key(r), []).append(r)
+        order = ["Spreads", "Unders", "Tails (3+ strikes out)", "Near the line", "3 to 5.9c", "6 to 9.9c", "10c and up",
+                 "6 to 24c", "25 to 49c", "50 to 74c", "75c and up"]
+        lines += [_line(n, group, names[n]) for n in order if n in names]
+    num = lambda x: float(x) if x not in ("", None, "none") else None
+    out = [{"day": r["day"], "tip_time": r["tip_time"], "teams": r["teams"], "bet": r["bet"], "buy": r["buy"],
+            "tail": r.get("tail") == "yes", "post": float(r["post_price"]), "fair": float(r["fair"]), "edge": float(r["edge"]),
+            "contracts": float(r["contracts"]), "posted": num(r.get("posted")) or 0.0, "filled": num(r.get("filled")) or 0.0,
+            "close": num(r.get("close")), "result": r.get("result") or "", "profit": num(r.get("profit"))} for r in rows]
+    out.sort(key=lambda r: (r["tip_time"], r["teams"], r["bet"]), reverse=True)
+    return {"now": now.isoformat(timespec="seconds"), "since_day": since_day, "summary": lines, "orders": out}
 
 
 def summary(folder: Path, since_day: str = "") -> dict:

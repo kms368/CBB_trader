@@ -17,7 +17,7 @@ def row(game, ticker, buy, post, contracts, day="2026-12-28"):
     r = {k: "" for k in orders.LOG_FIELDS}
     r.update(identified_at="2026-12-28T17:40:00+00:00", lines_at="2026-12-28T17:40:05+00:00", day=day, game=game,
              teams="A vs B", tip_time="2026-12-29T00:00:00+00:00", bet="x", ticker=ticker, buy=buy,
-             post_price=str(post), contracts=str(contracts), dollars="0", rules="t", edge="0.02", tail="no")
+             post_price=str(post), contracts=str(contracts), dollars="0", rules="t", edge="0.02", tail="no", fair="0.55")
     return r
 
 
@@ -47,7 +47,7 @@ class Update(unittest.TestCase):
         self._pause, recheck.PAUSE = recheck.PAUSE, 0.0
         self.addCleanup(setattr, recheck, "PAUSE", self._pause)
 
-    def run_update(self, rows, trades, results, per_day=400.0, now="2026-12-29T12:00:00+00:00"):
+    def run_update(self, rows, trades, results, per_day=400.0, now="2026-12-29T12:00:00+00:00", mids={}):
         with tempfile.TemporaryDirectory() as tmp:
             with (Path(tmp) / "2026-12-28.csv").open("w", newline="") as f:
                 w = csv.DictWriter(f, orders.LOG_FIELDS)
@@ -57,7 +57,8 @@ class Update(unittest.TestCase):
             def look(ticker, start, end):
                 seen.append((ticker, start.isoformat(), end.isoformat()))
                 return [x for x in trades.get(ticker, []) if start.isoformat() <= x["created_time"] <= end.isoformat()]
-            n = recheck.update(Path(tmp), datetime.fromisoformat(now), per_day, trades=look, results=lambda ts: results)
+            n = recheck.update(Path(tmp), datetime.fromisoformat(now), per_day, trades=look, results=lambda ts: results,
+                               close_mid=lambda ts, tip: {t: mids[t] for t in ts if t in mids})
             out = list(csv.DictReader((Path(tmp) / "2026-12-28.csv").read_text().splitlines()))
             return n, out, recheck.summary(Path(tmp)), seen
 
@@ -140,9 +141,38 @@ class Update(unittest.TestCase):
             self.assertAlmostEqual(got[0]["dollars"], 99 * (0.50 + p.fee_per_contract(0.50, maker=True)), places=2)
             self.assertEqual(recheck.fills(Path(tmp), "2027-01-01"), [])
 
+    def test_closing_price_is_for_the_side_bought(self):
+        rows = [row("G1", "T1", "no", 0.42, 100), row("G2", "T2", "yes", 0.24, 100), row("G3", "T3", "no", 0.30, 100)]
+        _, out, _, _ = self.run_update(rows, {}, {}, mids={"T1": 0.55, "T2": 0.30})
+        self.assertEqual([r["close"] for r in out], ["0.4500", "0.3000", "none"])
+
+    def test_tracker_is_the_orders_log(self):
+        won, lost, idle = row("G1", "T1", "no", 0.50, 100), row("G2", "T2", "no", 0.50, 100), row("G3", "Under 150.5", "no", 0.50, 100)
+        won["edge"], lost["edge"], idle["edge"] = "0.04", "0.07", "0.12"
+        idle["bet"], lost["tail"] = "Under 150.5", "yes"
+        with tempfile.TemporaryDirectory() as tmp:
+            with (Path(tmp) / "2026-12-31.csv").open("w", newline="") as f:
+                w = csv.DictWriter(f, orders.LOG_FIELDS)
+                w.writeheader()
+                w.writerows([dict(won, posted="100", filled="100.00", result="won", close="0.5500"),
+                             dict(lost, posted="100", filled="50.00", result="lost", close="0.4500"),
+                             dict(idle, posted="0", filled="0.00", result="won", close="none")])
+            d = recheck.track(Path(tmp), "2026-12-30", datetime.fromisoformat("2027-01-01T00:00:00+00:00"))
+            top = d["summary"][0]
+            self.assertEqual((top["orders"], top["posted"], top["filled"], top["won"], top["lost"]), (3, 2, 2, 1, 1))
+            self.assertEqual((top["all_won"], top["all_lost"], top["closes"], top["beat_close"]), (2, 1, 2, 1))
+            self.assertAlmostEqual(top["profit"], recheck.profit(0.5, 100, True) + recheck.profit(0.5, 50, False), places=2)
+            self.assertAlmostEqual(top["clv"], 0.0)
+            labels = {(x["group"], x["label"]): x["orders"] for x in d["summary"][1:]}
+            self.assertEqual(labels[("Market", "Unders")], 1)
+            self.assertEqual(labels[("Distance", "Tails (3+ strikes out)")], 1)
+            self.assertEqual((labels[("Edge", "3 to 5.9c")], labels[("Edge", "6 to 9.9c")], labels[("Edge", "10c and up")]), (1, 1, 1))
+            self.assertEqual(len(d["orders"]), 3)
+            self.assertEqual(recheck.track(Path(tmp), "2027-01-01", datetime.fromisoformat("2027-01-01T00:00:00+00:00"))["orders"], [])
+
     def test_a_finished_day_is_left_alone(self):
         r = row("G1", "T1", "no", 0.42, 100)
-        r.update(posted="100", filled="7.00", result="won", profit="1.00")
+        r.update(posted="100", filled="7.00", result="won", profit="1.00", close="0.5000")
         n, out, _, seen = self.run_update([r], {}, {})
         self.assertEqual((n, seen, out[0]["filled"]), (0, [], "7.00"))
 

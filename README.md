@@ -112,14 +112,15 @@ is public, like this repository. It holds prices only, never a key.
   columns hold the outcome, and the Orders tab shows each order's status and
   the totals by day. A game paired with the
   sportsbooks on only one team name gets no orders and no tracker plays.
-- **Tracker tab.** Every play the rules flagged, graded. One play per side of
-  a game, logged the first time it passes the rules in a feed run, at the
-  Kalshi price then, risking 0.5 units including the fee. Results are
-  Kalshi's own settlement. Closing line value is Kalshi's price for the same
-  bet just before tip, less the price logged. Totals are split by market, by
-  edge when logged, and by price paid, with error bars that treat a day of
-  games as one observation. The log lives on the `feed-data` branch at
-  `data/tracker/plays.csv`, and a play is never changed after it is logged.
+- **Tracker tab.** The record of the paper orders, built from the same log as
+  the Orders tab and so under the same rules. Every identified order is
+  listed with what was posted, what filled, Kalshi's price for the same side
+  just before tip, the result and the profit. Totals are split by market, by
+  distance from the line, by edge and by price. Two records sit side by side:
+  the orders that filled, and every identified order graded at its posted
+  price as if all had filled. An older play log (`data/tracker/plays.csv`,
+  bought at the ask off the sportsbook line) is kept on the `feed-data`
+  branch but is no longer added to or shown.
 - **Model weight.** Two sliders set how far the fair number moves from the
   market line toward the ratings model (read from the public
   trashduty/cbb output file, never written to). At 0 the fair number is the

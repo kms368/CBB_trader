@@ -247,7 +247,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "rules", "posted_at", "posted", "filled", "fill_time", "counted", "result", "profit"]
+              "strikes_out", "tail", "rules", "posted_at", "posted", "filled", "fill_time", "counted", "result", "profit", "close"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
