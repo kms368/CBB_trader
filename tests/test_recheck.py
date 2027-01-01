@@ -102,7 +102,7 @@ class Update(unittest.TestCase):
         self.assertEqual((by["T1"]["posted"], by["T1"]["filled"]), ("100", "0.00"))
         self.assertEqual(by["T2"]["posted_at"], "2026-12-28T22:00:00+00:00")           # A's tip freed the room
         self.assertEqual(by["T2"]["filled"], "40.00")                                  # only the trade after posting
-        self.assertIn(("T2", "2026-12-28T22:00:00+00:00", "2026-12-29T02:00:00+00:00"), seen)
+        self.assertEqual(len([x for x in seen if x[0] == "T2"]), 1)                    # one lookup per market
 
     def test_tails_are_first_in_line_then_the_largest_edge(self):
         a, b, c = row("G1", "T1", "no", 0.90, 100), row("G2", "T2", "no", 0.90, 100), row("G3", "T3", "no", 0.90, 100)
@@ -140,6 +140,31 @@ class Update(unittest.TestCase):
                              [(got[0]["teams"], 99.0, "lost", -49.93)])
             self.assertAlmostEqual(got[0]["dollars"], 99 * (0.50 + p.fee_per_contract(0.50, maker=True)), places=2)
             self.assertEqual(recheck.fills(Path(tmp), "2027-01-01"), [])
+
+    def test_a_cancelled_order_stops_filling_and_frees_its_room(self):
+        a, b = row("G1", "T1", "no", 0.90, 100), row("G1", "T1", "no", 0.89, 100)
+        a["cancelled_at"] = b["identified_at"] = "2026-12-28T20:00:00+00:00"
+        hit = lambda at, yes: trade(at, "yes", yes)
+        trades = {"T1": [hit("2026-12-28T19:00:00+00:00", 0.10), hit("2026-12-28T21:00:00+00:00", 0.10), hit("2026-12-28T21:30:00+00:00", 0.11)]}
+        _, out, s, _ = self.run_update([a, b], trades, {}, per_day=400.0)
+        self.assertEqual((out[0]["posted"], out[0]["filled"]), ("100", "40.00"))        # only the trade before the cancel
+        cost = lambda x: x + p.fee_per_contract(x, maker=True)
+        room = int((100 - 40 * cost(0.90)) / cost(0.89))                                # what the game's $100 has left
+        self.assertEqual(int(out[1]["posted"]), room)
+        self.assertEqual(out[1]["posted_at"], "2026-12-28T20:00:00+00:00")
+        self.assertEqual(out[1]["filled"], "40.00")                                     # the 21:30 trade is at 89, the 21:00 one at 90
+        self.assertEqual(s["days"][0]["orders"], 1)                                     # one line, priced twice
+
+    def test_a_game_never_holds_more_than_its_limit(self):
+        a, b, c = row("G1", "T1", "no", 0.50, 150), row("G1", "T2", "no", 0.50, 150), row("G2", "T3", "no", 0.50, 150)
+        a["edge"], b["edge"], c["edge"] = "0.09", "0.08", "0.03"
+        _, out, _, _ = self.run_update([a, b, c], {}, {}, per_day=400.0, now="2026-12-28T20:00:00+00:00")
+        cost = 0.50 + p.fee_per_contract(0.50, maker=True)
+        by = {r["ticker"]: int(r["posted"]) for r in out}
+        self.assertEqual(by["T1"], 150)                                                 # $75.66
+        self.assertLessEqual((by["T1"] + by["T2"]) * cost, 100.0)
+        self.assertGreater(by["T2"], 0)
+        self.assertEqual(by["T3"], 150)                                                 # the other game is not held up
 
     def test_closing_price_is_for_the_side_bought(self):
         rows = [row("G1", "T1", "no", 0.42, 100), row("G2", "T2", "yes", 0.24, 100), row("G3", "T3", "no", 0.30, 100)]

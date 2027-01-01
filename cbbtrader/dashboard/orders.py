@@ -247,7 +247,7 @@ def build(games: list[dict], now: datetime, rules: Rules | None = None, *,
 
 LOG_FIELDS = ["identified_at", "lines_at", "day", "game", "teams", "tip_time", "bet", "kalshi_market", "ticker",
               "buy", "post_price", "max_price", "fair", "edge", "contracts", "dollars", "bid", "ask",
-              "strikes_out", "tail", "rules", "posted_at", "posted", "filled", "fill_time", "counted", "result", "profit", "close"]
+              "strikes_out", "tail", "rules", "posted_at", "posted", "filled", "fill_time", "counted", "result", "profit", "close", "cancelled_at"]
 
 
 def log_rows(sheet: dict) -> list[dict]:
@@ -269,36 +269,45 @@ def log_rows(sheet: dict) -> list[dict]:
     return out
 
 
-def append_log(folder: Path, sheet: dict) -> int:
-    """Add the sheet's orders to folder/<day>.csv, one file per game day.
+def sync_log(folder: Path, sheet: dict) -> int:
+    """Bring folder/<day>.csv in line with this pull's sheet, as a program working resting orders would.
 
-    A game is logged once, with the whole set of orders from the first run
-    that identified any, so the log never holds more than the per-game limit
-    for a game. When the rules change, rows written under the old rules for
-    games that have not tipped are dropped, and those games are identified
-    again under the new ones. Rows for games already played are history and
-    stay, with the rules they were written under."""
-    added = 0
-    tag = sheet.get("rules", {}).get("tag", "")
-    by_day: dict[str, list[dict]] = {}
+    An order still wanted at the same price stays as it is. An open order the sheet no longer wants,
+    or wants at another price, is cancelled as of this pull (`cancelled_at`), keeping whatever had
+    filled. Every order on the sheet that is not already resting is added as a new row. Rows are never
+    removed, and games that have tipped are left alone. When the pull was refused (sportsbook lines
+    not from the same pull) nothing changes. Returns how many rows were added."""
+    if sheet.get("refused"):
+        return 0
+    at = sheet.get("kalshi_at") or sheet["now"]
+    now = datetime.fromisoformat(sheet["now"])
+    want: dict[str, dict[tuple, dict]] = {}
     for r in log_rows(sheet):
-        by_day.setdefault(r["day"], []).append(r)
-    days = set(by_day) | ({p.stem for p in folder.glob("*.csv")} if folder.exists() else set())
+        want.setdefault(r["day"], {})[(r["ticker"], r["buy"])] = r
+    days = set(want) | ({p.stem for p in folder.glob("*.csv")} if folder.exists() else set())
+    added = 0
     for day in sorted(days):
         path = folder / f"{day}.csv"
         old = []
         if path.exists():
             with path.open(newline="") as f:
                 old = list(csv.DictReader(f))
-        keep = [r for r in old if r.get("rules", "") == tag or float(r.get("filled") or 0) > 0
-                or datetime.fromisoformat(r["tip_time"]) <= datetime.fromisoformat(sheet["now"])]
-        have = {r["game"] for r in keep}
-        new = [r for r in by_day.get(day, []) if r["game"] not in have]
-        if new or len(keep) != len(old):
+        wanted, resting, changed = want.get(day, {}), set(), False
+        for r in old:
+            if r.get("cancelled_at") or r.get("result") or datetime.fromisoformat(r["tip_time"]) <= now:
+                continue
+            key = (r["ticker"], r["buy"])
+            w = wanted.get(key)
+            if w is not None and key not in resting and abs(float(w["post_price"]) - float(r["post_price"])) < 1e-9:
+                resting.add(key)
+            else:
+                r["cancelled_at"], changed = at, True
+        new = [w for key, w in wanted.items() if key not in resting]
+        if new or changed:
             folder.mkdir(parents=True, exist_ok=True)
             with path.open("w", newline="") as f:
                 w = csv.DictWriter(f, LOG_FIELDS, extrasaction="ignore", restval="")
                 w.writeheader()
-                w.writerows(keep + new)
+                w.writerows(old + new)
             added += len(new)
     return added

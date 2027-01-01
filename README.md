@@ -96,10 +96,11 @@ is public, like this repository. It holds prices only, never a key.
   orders: all three ratings systems in the model file (KenPom, EvanMiya,
   Barttorvik) on that side of the sportsbook line, worked out each run against
   the lines just pulled. The mark is measured against the sportsbook
-  line, not against the model's own number. A game is logged once, with the orders
-  from the first run that identified any, so the log never holds more than
-  $100 for a game. When the rules change, games that have not tipped are
-  identified again under the new rules.
+  line, not against the model's own number. The log is re-priced on every
+  pull, the way a program working resting orders would: an order still wanted
+  at the same price stays, and one that is no longer wanted, or wanted at a
+  new price, is cancelled and replaced, keeping whatever had filled. Filled
+  plus resting dollars never pass $100 for a game.
   Orders are posted in priority order: tails first, then the largest edge.
   An order is posted only while the day's filled dollars plus resting dollars
   stay within $400, in part when only part fits. The rest wait, and go up

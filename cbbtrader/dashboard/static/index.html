@@ -471,7 +471,7 @@ async function loadTracker() {
   catch (e) { box.replaceChildren(el("div", { class: "empty", text: "No tracker data yet. It appears after the next feed run." })); return; }
   box.replaceChildren();
   const since = d.since_day ? new Date(d.since_day + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }) : "the start";
-  box.append(el("p", { class: "muted small", text: "Every paper order the order rules identified, for games from " + since + " on: priced off the model's median, consensus yes only, 3 to 15 cents of edge, bid-ask gap of 6 cents or less, 6 cent minimum price, $100 a game and $400 a day posted in priority order. Filled is what Kalshi's trades show would have filled at the posted price. If all had filled grades every identified order at its posted price, which shows how good the picks were apart from the luck of which ones filled. CLV is Kalshi's price for the same side just before tip, less the posted price." }));
+  box.append(el("p", { class: "muted small", text: "Every paper order the order rules identified, for games from " + since + " on: priced off the model's median, consensus yes only, 3 to 15 cents of edge, bid-ask gap of 6 cents or less, 6 cent minimum price, $100 a game and $400 a day posted in priority order. Filled is what Kalshi's trades show would have filled at the posted price. If all had filled grades every identified line at the price it was first posted at, which shows how good the picks were apart from the luck of which ones filled. CLV is Kalshi's price for the same side just before tip, less the posted price." }));
   const money = x => (x >= 0 ? "+$" : "-$") + Math.abs(x).toFixed(2);
   const share = x => x === null || x === undefined ? "" : (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
   const sb = el("tbody");
@@ -488,7 +488,7 @@ async function loadTracker() {
       el("td", { text: r.closes ? cents(r.clv) + " (" + r.beat_close + " of " + r.closes + ")" : "" })));
   }
   box.append(el("div", { class: "card ladder", style: "margin-bottom:14px" }, el("table", {}, el("thead", {}, el("tr", {},
-    el("th", { class: "l", text: "" }), el("th", { text: "Identified" }), el("th", { text: "Posted" }), el("th", { text: "Filled" }),
+    el("th", { class: "l", text: "" }), el("th", { text: "Lines", title: "Distinct lines identified. A line re-priced on a later pull counts once." }), el("th", { text: "Posted" }), el("th", { text: "Filled" }),
     el("th", { text: "Record", title: "Filled orders that have been graded" }), el("th", { text: "Profit" }),
     el("th", { text: "Return", title: "Profit per dollar filled" }),
     el("th", { text: "If all had filled", title: "Record of every identified order, filled or not" }),
@@ -498,7 +498,7 @@ async function loadTracker() {
   const pb = el("tbody");
   for (const o of d.orders) {
     const clv = o.close === null ? null : o.close - o.post;
-    const status = o.filled > 0 ? "Filled " + Math.round(o.filled) + " of " + Math.round(o.posted) : o.posted > 0 ? "Posted, no fill" : "Not posted";
+    const status = (o.filled > 0 ? "Filled " + Math.round(o.filled) + " of " + Math.round(o.posted) : o.posted > 0 ? "Posted, no fill" : "Not posted") + (o.cancelled ? ", re-priced" : "");
     pb.append(el("tr", {}, el("td", { class: "l muted", text: tipText({ tip: o.tip_time }) }),
       el("td", { class: "l" }, el("b", { text: o.bet }), o.tail ? el("span", { class: "tailtag", text: "tail" }) : null),
       el("td", { class: "l muted", text: o.teams }), el("td", { text: px(o.post) }), el("td", { text: fairPx(o.fair) }),
@@ -536,7 +536,7 @@ async function loadOrders() {
   const now = new Date(), r = d.rules;
   const age = (now - new Date(d.now)) / 60000;
   if (age > 20) box.append(el("div", { class: "banner", text: "These prices are " + ago(d.now, now.toISOString()) + " old." }));
-  box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) the first time it appears, to be re-checked after the game. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
+  box.append(el("p", { class: "muted small", text: "The resting orders your rules identify. Nothing is placed: each is written to a log on the feed-data branch (data/orders) and re-priced on every pull: an order still wanted at the same price stays, and one that is no longer wanted, or wanted at a new price, is cancelled and replaced, keeping whatever had filled. Each would post at the price shown, could be raised as far as the Max price, and would cancel at tip. Up to $" + r.per_game +
     " a game, split by edge, tails first, and never more than $" + r.per_day + " filled or resting for a game day, posted in priority order. Fair prices are centered on " + (r.model_weight >= 1 ? "the model's number" : r.model_weight > 0 ? "a blend of the sportsbook line and the model's number" : "the sportsbook line") + ". Edge is per contract after the maker fee. Tail means " + r.tail_strikes + " or more strikes from the fair line, the part of the price curve that is not yet proven." }));
   if (d.refused) { box.append(el("div", { class: "banner", text: "No trades identified. " + d.refused + " Trades are only identified when both are pulled together." })); return; }
   const days = (d.recheck && d.recheck.days) || [];
@@ -544,12 +544,12 @@ async function loadOrders() {
     const tb = el("tbody");
     for (const x of days.slice().reverse()) {
       tb.append(el("tr", {}, el("td", { class: "l", text: x.day }), el("td", { text: String(x.orders) }),
-        el("td", { text: x.posted + " ($" + x.dollars_posted.toFixed(0) + ")" }), el("td", { text: String(x.filled) }), el("td", { text: "$" + x.dollars_counted.toFixed(0) }),
+        el("td", { text: String(x.posted) }), el("td", { text: String(x.filled) }), el("td", { text: "$" + x.dollars_counted.toFixed(0) }),
         el("td", { text: x.won + "-" + x.lost + (x.pending ? " (" + x.pending + " pending)" : "") }),
         el("td", { class: x.profit >= 0 ? "won" : "lost", text: (x.profit >= 0 ? "+$" : "-$") + Math.abs(x.profit).toFixed(2) })));
     }
     box.append(el("h3", { text: "Paper results by game day" }), el("p", { class: "muted small", text: "Game days from Dec 30 on. Orders are posted in priority order, tails first and then the largest edge, and only while filled dollars plus resting dollars stay within $" + r.per_day + " for the game day. The rest wait for an order to expire unfilled at tip. A posted order counts as filled when Kalshi's public trades show someone selling at its price or lower between posting and tip." }),
-      el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { text: "Identified" }),
+      el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { text: "Lines", title: "Distinct lines identified. A line re-priced on a later pull counts once." }),
         el("th", { text: "Posted" }), el("th", { text: "Filled" }), el("th", { text: "Filled $" }), el("th", { text: "Won-lost" }), el("th", { text: "Profit" }))), tb)));
   }
   const live = d.games.filter(g => new Date(g.tip) > now);
