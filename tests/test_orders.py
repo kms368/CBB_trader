@@ -200,54 +200,54 @@ class Orders(unittest.TestCase):
             self.assertTrue(all(o["post"] >= floor for o in g["orders"]))
             self.assertLessEqual(g["dollars"], 100 + 1e-6)
 
-    def test_log_holds_a_game_once_and_starts_over_when_rules_change(self):
+    def read(self, tmp):
         import csv
-        import tempfile
-        read = lambda tmp: [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.read_text().splitlines())]
-        old = sheet(min_price=0.0)
-        posts = sorted(o["post"] for g in old["games"] for o in g["orders"])
-        floor = posts[len(posts) // 2]
-        with tempfile.TemporaryDirectory() as tmp:
-            orders.append_log(Path(tmp), old)
-            # Same rules, different lines on a later run: nothing is added to a logged game.
-            later = sheet(min_price=0.0)
-            for g in later["games"]:
-                for o in g["orders"]:
-                    o["ticker"] += "-LATER"
-            self.assertEqual(orders.append_log(Path(tmp), later), 0)
-            # New rules: games that have not tipped are identified again under them.
-            orders.append_log(Path(tmp), sheet(min_price=floor))
-            rows = read(tmp)
-            self.assertTrue(rows)
-            self.assertTrue(all(float(r["post_price"]) >= floor for r in rows))
-            self.assertEqual({r["rules"] for r in rows}, {orders.Rules(min_price=floor, need_consensus=False, model_weight=0.0, max_gap=1.0).tag()})
-            per_game = {}
-            for r in rows:
-                per_game[r["game"]] = per_game.get(r["game"], 0) + float(r["dollars"])
-            self.assertTrue(all(v <= 100 + 1e-6 for v in per_game.values()))
-            # Once the games have tipped, a rule change leaves their rows alone.
-            after = sheet()
-            after["now"] = "2027-06-01T00:00:00+00:00"
-            orders.append_log(Path(tmp), after)
-            self.assertEqual(read(tmp), rows)
+        return [r for f in sorted(Path(tmp).glob("*.csv")) for r in csv.DictReader(f.read_text().splitlines())]
 
-    def test_log_keeps_each_trade_as_first_identified(self):
-        import csv
+    def test_an_order_still_wanted_at_the_same_price_is_left_resting(self):
         import tempfile
         s1 = sheet()
         with tempfile.TemporaryDirectory() as tmp:
-            n = orders.append_log(Path(tmp), s1)
+            n = orders.sync_log(Path(tmp), s1)
             self.assertEqual(n, sum(len(g["orders"]) for g in s1["games"]))
             later = sheet()
-            later["now"] = "2026-12-27T00:00:00+00:00"
-            for g in later["games"]:
-                for o in g["orders"]:
-                    o["post"] = 0.99
-            self.assertEqual(orders.append_log(Path(tmp), later), 0)
-            rows = [r for f in Path(tmp).glob("*.csv") for r in csv.DictReader(f.read_text().splitlines())]
+            later["now"] = later["kalshi_at"] = "2026-12-26T18:30:00+00:00"
+            self.assertEqual(orders.sync_log(Path(tmp), later), 0)
+            rows = self.read(tmp)
             self.assertEqual(len(rows), n)
-            self.assertTrue(all(r["identified_at"] == s1["now"] and r["post_price"] != "0.99" for r in rows))
-            self.assertTrue(all(r["filled"] == r["result"] == r["profit"] == "" for r in rows))
+            self.assertTrue(all(r["identified_at"] == s1["kalshi_at"] and not r["cancelled_at"] for r in rows))
+
+    def test_a_re_priced_order_is_cancelled_and_posted_again(self):
+        import tempfile
+        s1 = sheet()
+        with tempfile.TemporaryDirectory() as tmp:
+            n = orders.sync_log(Path(tmp), s1)
+            later = sheet()
+            later["now"] = later["kalshi_at"] = "2026-12-26T18:30:00+00:00"
+            moved = later["games"][0]["orders"][0]
+            moved["post"] = round(moved["post"] + 0.01, 2)
+            gone = later["games"][-1]["orders"].pop()
+            added = orders.sync_log(Path(tmp), later)
+            self.assertEqual(added, 1)                                   # only the re-priced line is new
+            rows = self.read(tmp)
+            self.assertEqual(len(rows), n + 1)
+            cancelled = [r for r in rows if r["cancelled_at"]]
+            self.assertEqual({(r["ticker"], r["buy"]) for r in cancelled}, {(moved["ticker"], moved["buy"]), (gone["ticker"], gone["buy"])})
+            self.assertTrue(all(r["cancelled_at"] == later["kalshi_at"] for r in cancelled))
+            fresh = [r for r in rows if r["identified_at"] == later["kalshi_at"]]
+            self.assertEqual([(r["ticker"], float(r["post_price"])) for r in fresh], [(moved["ticker"], moved["post"])])
+
+    def test_a_refused_pull_and_a_tipped_game_change_nothing(self):
+        import tempfile
+        s1 = sheet()
+        with tempfile.TemporaryDirectory() as tmp:
+            orders.sync_log(Path(tmp), s1)
+            before = self.read(tmp)
+            self.assertEqual(orders.sync_log(Path(tmp), dict(s1, games=[], refused="Lines are stale.")), 0)
+            self.assertEqual(self.read(tmp), before)
+            after = dict(s1, games=[], now="2027-06-01T00:00:00+00:00")   # every game has tipped: history stays as it is
+            orders.sync_log(Path(tmp), after)
+            self.assertEqual(self.read(tmp), before)
 
 
 if __name__ == "__main__":

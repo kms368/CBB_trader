@@ -104,7 +104,7 @@ def main(argv=None) -> int:
                          kalshi_at=pulled.get("kalshi"), lines_at=pulled.get("odds") if odds_events else None)
     if sheet["refused"]:
         print(f"No trades identified: {sheet['refused']}")
-    logged = orders.append_log(Path(args.out) / "orders", sheet) if args.out else 0
+    logged = orders.sync_log(Path(args.out) / "orders", sheet) if args.out else 0
     if args.out:
         try:                                    # the re-check must never stop the log or the board
             n = recheck.update(Path(args.out) / "orders", now)

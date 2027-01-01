@@ -92,35 +92,75 @@ def priority(r: dict) -> tuple:
     return (r.get("tail") != "yes", -float(r["edge"]), r["identified_at"], r["ticker"])
 
 
-def simulate(rows: list[dict], now: datetime, per_day: float, trades=fetch_trades) -> int:
+def ends(r: dict) -> datetime:
+    """When an order stops resting: at tip, or when a later pull cancelled it."""
+    tip = _when(r["tip_time"])
+    return min(tip, _when(r["cancelled_at"])) if r.get("cancelled_at") else tip
+
+
+def lines(rows: list[dict]) -> list[dict]:
+    """One row per line (market and side), the first time it was identified. A line re-priced on a
+    later pull has several rows; counts of orders and the if-all-had-filled record use one each."""
+    seen, out = set(), []
+    for r in sorted(rows, key=lambda r: r["identified_at"]):
+        key = (r["ticker"], r["buy"])
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
+def simulate(rows: list[dict], now: datetime, per_day: float, trades=fetch_trades, per_game: float | None = None) -> int:
     """Walk one game day's orders through time and set posted_at, posted,
-    filled and fill_time on each. Returns how many trade lookups it made."""
+    filled and fill_time on each. Filled plus resting dollars never pass
+    per_day for the day or per_game for a game. Returns how many trade
+    lookups it made (one per market, reused by every order on it)."""
+    per_game = orders.Rules().per_game if per_game is None else per_game
     calls = 0
     for r in rows:
         r.update(posted_at="", posted="0", filled="0.00", fill_time="", counted="0.00")
     cost = lambda r: float(r["post_price"]) + p.fee_per_contract(float(r["post_price"]), maker=True)
-    times = sorted({_when(r[k]) for r in rows for k in ("identified_at", "tip_time")})
-    used, waiting, live = 0.0, [], []
-    for t in [x for x in times if x <= now]:
-        for r in [x for x in live if _when(x["tip_time"]) <= t]:       # expiry: the unfilled part comes back
-            used -= (float(r["posted"]) - float(r["filled"])) * cost(r)
-            live.remove(r)
-        waiting += [r for r in rows if _when(r["identified_at"]) == t]
-        waiting = sorted((r for r in waiting if _when(r["tip_time"]) > t), key=priority)
-        while waiting:
-            r = waiting[0]
-            n = min(int(float(r["contracts"])), int((per_day - used) / cost(r) + 1e-9))
-            if n < 1:
-                break                                               # the line waits behind its first order
-            waiting.pop(0)
+    first_seen: dict[str, datetime] = {}
+    for r in rows:
+        first_seen[r["ticker"]] = min(first_seen.get(r["ticker"], _when(r["identified_at"])), _when(r["identified_at"]))
+    tape: dict[str, list[dict]] = {}
+
+    def window(r: dict, start: datetime, end: datetime) -> list[dict]:
+        nonlocal calls
+        if r["ticker"] not in tape:
             if calls:
                 time.sleep(PAUSE)
             calls += 1
-            ts = _patiently(trades, r["ticker"], t, min(_when(r["tip_time"]), now))
-            got, first = fill(r["buy"], float(r["post_price"]), n, ts)
+            tape[r["ticker"]] = _patiently(trades, r["ticker"], first_seen[r["ticker"]], now)
+        return [x for x in tape[r["ticker"]] if start <= _when(x["created_time"]) <= end]
+
+    times = sorted({_when(r["identified_at"]) for r in rows} | {ends(r) for r in rows})
+    used, waiting, live = 0.0, [], []
+    game_used: dict[str, float] = {}
+    for t in [x for x in times if x <= now]:
+        for r in [x for x in live if ends(x) <= t]:                   # tip or cancel: the unfilled part comes back
+            back = (float(r["posted"]) - float(r["filled"])) * cost(r)
+            used -= back
+            game_used[r["game"]] -= back
+            live.remove(r)
+        waiting += [r for r in rows if _when(r["identified_at"]) == t]
+        waiting = sorted((r for r in waiting if ends(r) > t), key=priority)
+        i = 0
+        while i < len(waiting):
+            r = waiting[i]
+            if int((per_day - used) / cost(r) + 1e-9) < 1:
+                break                                               # the line waits behind its first order
+            n = min(int(float(r["contracts"])), int((per_day - used) / cost(r) + 1e-9),
+                    int((per_game - game_used.get(r["game"], 0.0)) / cost(r) + 1e-9))
+            if n < 1:
+                i += 1                                              # this game is full: the next order may still fit
+                continue
+            waiting.pop(i)
+            got, first = fill(r["buy"], float(r["post_price"]), n, window(r, t, min(ends(r), now)))
             r.update(posted_at=t.isoformat(timespec="seconds"), posted=str(n), filled=f"{got:.2f}",
                      fill_time=first, counted=f"{got:.2f}")
             used += n * cost(r)
+            game_used[r["game"]] = game_used.get(r["game"], 0.0) + n * cost(r)
             live.append(r)
     return calls
 
@@ -195,16 +235,16 @@ TIERS = {
 
 def _line(label: str, group: str, rows: list[dict]) -> dict:
     cost = lambda r, n: n * (float(r["post_price"]) + p.fee_per_contract(float(r["post_price"]), maker=True))
-    graded = [r for r in rows if r.get("result") in ("won", "lost")]
-    filled = [r for r in graded if float(r.get("filled") or 0) > 0]
+    graded = [r for r in lines(rows) if r.get("result") in ("won", "lost")]      # each line once, as first identified
+    filled = [r for r in rows if r.get("result") in ("won", "lost") and float(r.get("filled") or 0) > 0]
     risk = sum(cost(r, float(r["filled"])) for r in filled)
     gain = sum(profit(float(r["post_price"]), float(r["filled"]), r["result"] == "won") for r in filled)
     all_risk = sum(cost(r, float(r["contracts"])) for r in graded)
     all_gain = sum(profit(float(r["post_price"]), float(r["contracts"]), r["result"] == "won") for r in graded)
-    clv = [float(r["close"]) - float(r["post_price"]) for r in rows if r.get("close") not in ("", None, "none")]
-    return {"label": label, "group": group, "orders": len(rows),
-            "posted": sum(1 for r in rows if float(r.get("posted") or 0) > 0),
-            "filled": sum(1 for r in rows if float(r.get("filled") or 0) > 0),
+    clv = [float(r["close"]) - float(r["post_price"]) for r in lines(rows) if r.get("close") not in ("", None, "none")]
+    return {"label": label, "group": group, "orders": len(lines(rows)),
+            "posted": len(lines([r for r in rows if float(r.get("posted") or 0) > 0])),
+            "filled": len(lines([r for r in rows if float(r.get("filled") or 0) > 0])),
             "won": sum(1 for r in filled if r["result"] == "won"), "lost": sum(1 for r in filled if r["result"] == "lost"),
             "dollars": round(risk, 2), "profit": round(gain, 2), "roi": round(gain / risk, 4) if risk else None,
             "all_won": sum(1 for r in graded if r["result"] == "won"), "all_lost": sum(1 for r in graded if r["result"] == "lost"),
@@ -232,7 +272,8 @@ def track(folder: Path, since_day: str, now: datetime) -> dict:
     out = [{"day": r["day"], "tip_time": r["tip_time"], "teams": r["teams"], "bet": r["bet"], "buy": r["buy"],
             "tail": r.get("tail") == "yes", "post": float(r["post_price"]), "fair": float(r["fair"]), "edge": float(r["edge"]),
             "contracts": float(r["contracts"]), "posted": num(r.get("posted")) or 0.0, "filled": num(r.get("filled")) or 0.0,
-            "close": num(r.get("close")), "result": r.get("result") or "", "profit": num(r.get("profit"))} for r in rows]
+            "close": num(r.get("close")), "result": r.get("result") or "", "profit": num(r.get("profit")),
+            "identified_at": r["identified_at"], "cancelled": bool(r.get("cancelled_at"))} for r in rows]
     out.sort(key=lambda r: (r["tip_time"], r["teams"], r["bet"]), reverse=True)
     return {"now": now.isoformat(timespec="seconds"), "since_day": since_day, "summary": lines, "orders": out}
 
@@ -249,10 +290,10 @@ def summary(folder: Path, since_day: str = "") -> dict:
         cost = lambda r, n: n * (float(r["post_price"]) + p.fee_per_contract(float(r["post_price"]), maker=True))
         graded = [r for r in done if r.get("result") in ("won", "lost")]
         days.append({
-            "day": path.stem, "orders": len(rows), "checked": len(done),
-            "posted": sum(1 for r in done if float(r.get("posted") or r["contracts"]) > 0),
+            "day": path.stem, "orders": len(lines(rows)), "checked": len(done),
+            "posted": len(lines([r for r in done if float(r.get("posted") or r["contracts"]) > 0])),
             "dollars_posted": round(sum(cost(r, float(r.get("posted") or r["contracts"])) for r in done), 2),
-            "filled": sum(1 for r in done if float(r["filled"]) > 0),
+            "filled": len(lines([r for r in done if float(r["filled"]) > 0])),
             "dollars_filled": round(sum(cost(r, float(r["filled"])) for r in done), 2),
             "dollars_counted": round(sum(cost(r, float(r.get("counted") or 0)) for r in done), 2),
             "won": sum(1 for r in graded if r["result"] == "won" and float(r.get("counted") or 0) > 0),
@@ -287,7 +328,7 @@ def status(folder: Path) -> dict:
     for path in sorted(folder.glob("*.csv")) if folder.exists() else []:
         with path.open(newline="") as f:
             for r in csv.DictReader(f):
-                if r.get("result") or r.get("posted") in ("", None):
+                if r.get("result") or r.get("cancelled_at") or r.get("posted") in ("", None):
                     continue
                 out[f'{r["ticker"]}|{r["buy"]}'] = {"posted": int(float(r["posted"])), "filled": float(r["filled"] or 0)}
     return out
