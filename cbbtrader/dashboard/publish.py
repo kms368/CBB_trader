@@ -119,7 +119,10 @@ def main(argv=None) -> int:
           f"{logged} new in the log")
     if args.out:
         try:                                    # a tracker problem must never stop the log or the board
-            tracker.update(Path(args.out), site, now)
+            # The Tracker tab is the paper orders log under the order rules. The older play log
+            # (data/tracker/plays.csv, bought at the ask off the sportsbook line) is kept but no longer added to.
+            (site / "tracker.json").write_text(json.dumps(
+                recheck.track(Path(args.out) / "orders", tracker.SINCE_DAY, now), separators=(",", ":")))
         except Exception as e:
             print(f"  problem with tracker: {type(e).__name__}: {e}")
     print(f"Board written to {site}/ ({len(payload['games'])} games)")

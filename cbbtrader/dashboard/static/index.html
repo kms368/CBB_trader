@@ -470,39 +470,48 @@ async function loadTracker() {
   try { d = await (await fetch(LOCAL ? "/api/tracker" : "tracker.json?t=" + Date.now())).json(); if (d.error) throw new Error(d.error); }
   catch (e) { box.replaceChildren(el("div", { class: "empty", text: "No tracker data yet. It appears after the next feed run." })); return; }
   box.replaceChildren();
-  box.append(el("p", { class: "muted small", text: "One play per side of a game, logged the first time it passes the rules with at least " + d.min_size +
-    " contracts offered, at the Kalshi price then. Only games from " + (d.since_day ? new Date(d.since_day + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }) : "the start") + " on are shown. Each risks " + d.stake + " units including the fee. Results are Kalshi's settlement. CLV is Kalshi's price for the same bet just before tip, less the price logged. The ± treats each day of games as one observation." }));
+  const since = d.since_day ? new Date(d.since_day + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }) : "the start";
+  box.append(el("p", { class: "muted small", text: "Every paper order the order rules identified, for games from " + since + " on: priced off the model's median, consensus yes only, 3 to 15 cents of edge, bid-ask gap of 6 cents or less, 6 cent minimum price, $100 a game and $400 a day posted in priority order. Filled is what Kalshi's trades show would have filled at the posted price. If all had filled grades every identified order at its posted price, which shows how good the picks were apart from the luck of which ones filled. CLV is Kalshi's price for the same side just before tip, less the posted price." }));
+  const money = x => (x >= 0 ? "+$" : "-$") + Math.abs(x).toFixed(2);
+  const share = x => x === null || x === undefined ? "" : (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
   const sb = el("tbody");
   let group = "";
   for (const r of d.summary) {
-    if (r.group && r.group !== group) { group = r.group; sb.append(el("tr", { class: "grp" }, el("td", { colspan: "7", text: "By " + group.toLowerCase() }))); }
-    const graded = r.won + r.lost;
+    if (r.group && r.group !== group) { group = r.group; sb.append(el("tr", { class: "grp" }, el("td", { colspan: "10", text: "By " + group.toLowerCase() }))); }
+    const graded = r.won + r.lost, all = r.all_won + r.all_lost;
     sb.append(el("tr", {}, el("td", { class: "l" }, r.group ? r.label : el("b", { text: r.label })),
-      el("td", { text: r.plays + (r.open ? " (" + r.open + " open)" : "") }),
+      el("td", { text: String(r.orders) }), el("td", { text: String(r.posted) }), el("td", { text: String(r.filled) }),
       el("td", { text: graded ? r.won + "-" + r.lost : "" }),
-      el("td", { class: graded ? (r.units >= 0 ? "won" : null) : null, text: graded ? (r.units >= 0 ? "+" : "") + r.units.toFixed(2) + "u" : "" }),
-      el("td", { text: pct(r.roi, r.roi_se) }), el("td", { text: cpm(r.clv, r.clv_se) }),
-      el("td", { text: r.closes ? r.beat_close + " of " + r.closes : "" })));
+      el("td", { class: graded ? (r.profit >= 0 ? "won" : "lost") : null, text: graded ? money(r.profit) : "" }),
+      el("td", { text: share(r.roi) }),
+      el("td", { class: "muted", text: all ? r.all_won + "-" + r.all_lost : "" }), el("td", { class: "muted", text: share(r.all_roi) }),
+      el("td", { text: r.closes ? cents(r.clv) + " (" + r.beat_close + " of " + r.closes + ")" : "" })));
   }
   box.append(el("div", { class: "card ladder", style: "margin-bottom:14px" }, el("table", {}, el("thead", {}, el("tr", {},
-    el("th", { class: "l", text: "" }), el("th", { text: "Plays" }), el("th", { text: "Record" }), el("th", { text: "Units" }),
-    el("th", { text: "Return on risk", title: "Profit per unit risked, graded plays only" }),
-    el("th", { text: "Avg CLV", title: "Closing line value in cents per contract" }), el("th", { text: "Beat the close" }))), sb)));
-  if (!d.plays.length) { box.append(el("div", { class: "empty", text: "No plays logged yet." })); return; }
+    el("th", { class: "l", text: "" }), el("th", { text: "Identified" }), el("th", { text: "Posted" }), el("th", { text: "Filled" }),
+    el("th", { text: "Record", title: "Filled orders that have been graded" }), el("th", { text: "Profit" }),
+    el("th", { text: "Return", title: "Profit per dollar filled" }),
+    el("th", { text: "If all had filled", title: "Record of every identified order, filled or not" }),
+    el("th", { text: "Return if all filled" }),
+    el("th", { text: "Avg CLV (beat close)", title: "Closing price less posted price, in cents per contract" }))), sb)));
+  if (!d.orders.length) { box.append(el("div", { class: "empty", text: "No orders identified yet." })); return; }
   const pb = el("tbody");
-  for (const p of d.plays) {
-    const close = parseFloat(p.close), clv = parseFloat(p.clv), units = parseFloat(p.units);
-    pb.append(el("tr", {}, el("td", { class: "l muted", text: tipText({ tip: p.tip_time }) }), el("td", { class: "l" }, el("b", { text: p.bet })),
-      el("td", { class: "l muted", text: p.teams }), el("td", { text: px(parseFloat(p.price)) }), el("td", { text: fairPx(parseFloat(p.fair)) }),
-      el("td", { text: cents(parseFloat(p.edge)) }), el("td", { text: isNaN(close) ? "" : fairPx(close) }),
-      el("td", { class: isNaN(clv) ? null : clv > 0 ? "won" : "lost", text: isNaN(clv) ? "" : cents(clv) }),
-      el("td", { class: "l " + p.status, text: p.status }),
-      el("td", { class: p.status === "won" ? "won" : "lost", text: p.status === "open" || isNaN(units) ? "" : (units >= 0 ? "+" : "") + units.toFixed(2) + "u" })));
+  for (const o of d.orders) {
+    const clv = o.close === null ? null : o.close - o.post;
+    const status = o.filled > 0 ? "Filled " + Math.round(o.filled) + " of " + Math.round(o.posted) : o.posted > 0 ? "Posted, no fill" : "Not posted";
+    pb.append(el("tr", {}, el("td", { class: "l muted", text: tipText({ tip: o.tip_time }) }),
+      el("td", { class: "l" }, el("b", { text: o.bet }), o.tail ? el("span", { class: "tailtag", text: "tail" }) : null),
+      el("td", { class: "l muted", text: o.teams }), el("td", { text: px(o.post) }), el("td", { text: fairPx(o.fair) }),
+      el("td", { text: cents(o.edge) }), el("td", { class: "l" + (o.filled > 0 ? "" : " muted"), text: status }),
+      el("td", { text: o.close === null ? "" : fairPx(o.close) }),
+      el("td", { class: clv === null ? null : clv > 0 ? "won" : "lost", text: clv === null ? "" : cents(clv) }),
+      el("td", { class: "l " + (o.result || "muted"), text: o.result === "won" ? "Won" : o.result === "lost" ? "Lost" : "Open" }),
+      el("td", { class: o.profit === null || o.filled <= 0 ? "muted" : o.profit >= 0 ? "won" : "lost", text: o.profit === null || o.filled <= 0 ? "" : money(o.profit) })));
   }
   box.append(el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {},
     el("th", { class: "l", text: "Tip" }), el("th", { class: "l", text: "Bet" }), el("th", { class: "l", text: "Game" }),
-    el("th", { text: "Price" }), el("th", { text: "Fair" }), el("th", { text: "Edge" }), el("th", { text: "Close" }), el("th", { text: "CLV" }),
-    el("th", { class: "l", text: "Result" }), el("th", { text: "Units" }))), pb)));
+    el("th", { text: "Posted at" }), el("th", { text: "Fair" }), el("th", { text: "Edge" }), el("th", { class: "l", text: "Order" }),
+    el("th", { text: "Close" }), el("th", { text: "CLV" }), el("th", { class: "l", text: "Result" }), el("th", { text: "Profit" }))), pb)));
 }
 // --- Orders: the resting orders the risk rules produce. A list only; nothing is placed. ---
 // The model's median for a bet's market: "Model median: Duke -7.5" or "Model median: 148.5 total".
