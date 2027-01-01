@@ -26,11 +26,11 @@ permissions:
 env:
   # 5 minutes costs 576 Odds API credits a day, about 17,900 in a 31-day month.
   INTERVAL_MINUTES: 5
-  # No pulls from 12am to 4am. With these hours off, 480 credits a day, about
+  # No pulls from 12am to 4am Arizona time (no daylight saving). With these hours off, 480 credits a day, about
   # 14,900 in a 31-day month.
   QUIET_START: 0
   QUIET_END: 4
-  QUIET_TZ: America/Denver
+  QUIET_TZ: America/Phoenix
 
 # One run at a time. A run waiting to start replaces any other waiting run, so
 # a backstop run that arrives while the chain is alive is dropped, not doubled.
