@@ -127,6 +127,19 @@ class Update(unittest.TestCase):
             self.assertEqual([d["day"] for d in recheck.summary(Path(tmp))["days"]], ["2026-12-28", "2026-12-29"])
             self.assertEqual([d["day"] for d in recheck.summary(Path(tmp), "2026-12-29")["days"]], ["2026-12-29"])
 
+    def test_fills_lists_only_orders_that_filled(self):
+        a, b = row("G1", "T1", "no", 0.50, 100), row("G2", "T2", "no", 0.42, 100)
+        with tempfile.TemporaryDirectory() as tmp:
+            with (Path(tmp) / "2026-12-31.csv").open("w", newline="") as f:
+                w = csv.DictWriter(f, orders.LOG_FIELDS)
+                w.writeheader()
+                w.writerows([dict(a, posted="100", filled="99.00", result="lost", profit="-49.93"), dict(b, posted="100", filled="0.00")])
+            got = recheck.fills(Path(tmp))
+            self.assertEqual([(x["teams"] if "teams" in x else "", x["filled"], x["result"], x["profit"]) for x in got],
+                             [(got[0]["teams"], 99.0, "lost", -49.93)])
+            self.assertAlmostEqual(got[0]["dollars"], 99 * (0.50 + p.fee_per_contract(0.50, maker=True)), places=2)
+            self.assertEqual(recheck.fills(Path(tmp), "2027-01-01"), [])
+
     def test_a_finished_day_is_left_alone(self):
         r = row("G1", "T1", "no", 0.42, 100)
         r.update(posted="100", filled="7.00", result="won", profit="1.00")
