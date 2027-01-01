@@ -191,6 +191,25 @@ def summary(folder: Path, since_day: str = "") -> dict:
     return {"days": days}
 
 
+def fills(folder: Path, since_day: str = "") -> list[dict]:
+    """Every order with a fill, newest game day first, so each day's total can be traced on the page."""
+    out = []
+    for path in sorted(folder.glob("*.csv"), reverse=True) if folder.exists() else []:
+        if path.stem < since_day:
+            continue
+        with path.open(newline="") as f:
+            rows = [r for r in csv.DictReader(f) if float(r.get("filled") or 0) > 0]
+        for r in sorted(rows, key=lambda r: (r["tip_time"], r["teams"], r["bet"])):
+            post = float(r["post_price"])
+            n = float(r["filled"])
+            out.append({"day": path.stem, "teams": r["teams"], "bet": r["bet"], "buy": r["buy"], "post": post,
+                        "posted": float(r.get("posted") or r["contracts"]), "filled": n,
+                        "dollars": round(n * (post + p.fee_per_contract(post, maker=True)), 2),
+                        "tail": r.get("tail") == "yes", "fill_time": r.get("fill_time", ""),
+                        "result": r.get("result") or "", "profit": float(r["profit"]) if r.get("profit") else None})
+    return out
+
+
 def status(folder: Path) -> dict:
     """ticker|side -> where that order stands, for the Orders tab."""
     out = {}

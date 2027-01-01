@@ -110,6 +110,7 @@ def main(argv=None) -> int:
             n = recheck.update(Path(args.out) / "orders", now)
             sheet["recheck"] = recheck.summary(Path(args.out) / "orders", tracker.SINCE_DAY)
             sheet["status"] = recheck.status(Path(args.out) / "orders")
+            sheet["fills"] = recheck.fills(Path(args.out) / "orders", tracker.SINCE_DAY)
             print(f"Re-check: {n} orders brought up to date")
         except Exception as e:
             print(f"  problem with re-check: {type(e).__name__}: {e}")

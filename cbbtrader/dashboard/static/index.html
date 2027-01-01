@@ -544,6 +544,24 @@ async function loadOrders() {
         el("th", { text: "Posted" }), el("th", { text: "Filled" }), el("th", { text: "Filled $" }), el("th", { text: "Won-lost" }), el("th", { text: "Profit" }))), tb)));
   }
   const live = d.games.filter(g => new Date(g.tip) > now);
+  const showFills = () => {
+    const fl = d.fills || [];
+    if (!fl.length) return;
+    const tb = el("tbody");
+    for (const x of fl) {
+      tb.append(el("tr", {}, el("td", { class: "l", text: x.day }), el("td", { class: "l muted", text: x.teams }),
+        el("td", { class: "l" }, el("b", { text: x.bet }), x.tail ? el("span", { class: "tailtag", text: "tail" }) : null),
+        el("td", { class: "l", text: "Buy " + (x.buy === "yes" ? "Yes" : "No") }), el("td", { text: px(x.post) }),
+        el("td", { text: Math.round(x.filled) + " of " + Math.round(x.posted) }), el("td", { text: "$" + x.dollars.toFixed(2) }),
+        el("td", { class: x.result === "won" ? "won" : x.result === "lost" ? "lost" : "muted", text: x.result === "won" ? "Won" : x.result === "lost" ? "Lost" : "Pending" }),
+        el("td", { class: x.profit === null ? "muted" : x.profit >= 0 ? "won" : "lost", text: x.profit === null ? "" : (x.profit >= 0 ? "+$" : "-$") + Math.abs(x.profit).toFixed(2) })));
+    }
+    box.append(el("h3", { text: "Filled orders" }), el("p", { class: "muted small", text: "Every paper order that filled, in whole or in part. These add up to the daily totals above. Orders that never filled are in the log on the feed-data branch." }),
+      el("div", { class: "card ladder" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "l", text: "Game day" }), el("th", { class: "l", text: "Game" }),
+        el("th", { class: "l", text: "Bet" }), el("th", { class: "l", text: "Side" }), el("th", { text: "Price" }), el("th", { text: "Filled" }), el("th", { text: "Cost" }),
+        el("th", { text: "Result" }), el("th", { text: "Profit" }))), tb)));
+  };
+  showFills();
   if (!live.length) { box.append(el("div", { class: "empty", text: "No orders: no game with a sportsbook line has an edge worth resting." })); return; }
   let day = "";
   for (const g of live) {
