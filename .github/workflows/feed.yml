@@ -10,6 +10,9 @@ name: Daily feed
 # itself, INTERVAL_MINUTES later, and the hourly schedule is only a backstop
 # that restarts the chain if it ever breaks. Sportsbook lines and Kalshi
 # quotes are always pulled together in the same run.
+# Quiet hours: no pulls from QUIET_START to QUIET_END o'clock in QUIET_TZ. The
+# last run before them sleeps through and starts the first run after them.
+# A run started by hand always pulls.
 # To pause: Actions, Daily feed, "..." menu, Disable workflow. To resume:
 # Enable workflow, then Run workflow.
 on:
@@ -23,6 +26,11 @@ permissions:
 env:
   # 5 minutes costs 576 Odds API credits a day, about 17,900 in a 31-day month.
   INTERVAL_MINUTES: 5
+  # No pulls from 12am to 4am. With these hours off, 480 credits a day, about
+  # 14,900 in a 31-day month.
+  QUIET_START: 0
+  QUIET_END: 4
+  QUIET_TZ: America/Denver
 
 # One run at a time. A run waiting to start replaces any other waiting run, so
 # a backstop run that arrives while the chain is alive is dropped, not doubled.
@@ -32,12 +40,27 @@ jobs:
   feed:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      quiet: ${{ steps.quiet.outputs.quiet }}
     steps:
+      # Only the hourly backstop can land in quiet hours: the chain sleeps
+      # through them, and a run started by hand is always honoured.
+      - name: Check quiet hours
+        id: quiet
+        run: |
+          hour=$(TZ="$QUIET_TZ" date +%-H)
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$hour" -ge "$QUIET_START" ] && [ "$hour" -lt "$QUIET_END" ]; then
+            echo "quiet=true" >> "$GITHUB_OUTPUT"
+            echo "Quiet hours in $QUIET_TZ: no pull"
+          fi
       - uses: actions/checkout@v4
+        if: steps.quiet.outputs.quiet != 'true'
       - uses: actions/setup-python@v5
+        if: steps.quiet.outputs.quiet != 'true'
         with:
           python-version: "3.12"
       - name: Check out the data branch
+        if: steps.quiet.outputs.quiet != 'true'
         run: |
           if git ls-remote --exit-code origin refs/heads/feed-data >/dev/null; then
             git fetch --depth 1 origin feed-data
@@ -46,10 +69,12 @@ jobs:
             git worktree add --orphan -b feed-data feed-data
           fi
       - name: Run feed and build the board
+        if: steps.quiet.outputs.quiet != 'true'
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python3 -m cbbtrader.dashboard.publish --out feed-data/data --site site
       - name: Commit log
+        if: steps.quiet.outputs.quiet != 'true'
         working-directory: feed-data
         run: |
           git config user.name "github-actions[bot]"
@@ -58,6 +83,7 @@ jobs:
           git diff --cached --quiet || git commit -q -m "Feed snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git push origin feed-data
       - name: Hand the board to the publish job
+        if: steps.quiet.outputs.quiet != 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -65,6 +91,7 @@ jobs:
   # Kept apart from the feed so a publishing problem never stops the log.
   board:
     needs: feed
+    if: needs.feed.outputs.quiet != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -88,7 +115,7 @@ jobs:
     needs: feed
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 300
     permissions:
       actions: write
     steps:
@@ -105,6 +132,15 @@ jobs:
           # one after.
           wait=$(( step - $(date +%s) % step - 30 ))
           while [ "$wait" -lt 15 ]; do wait=$((wait + step)); done
+          # If that pull would land in quiet hours, sleep through them instead.
+          pull=$(( $(date +%s) + wait + 30 ))
+          hour=$(TZ="$QUIET_TZ" date -d "@$pull" +%-H)
+          if [ "$hour" -ge "$QUIET_START" ] && [ "$hour" -lt "$QUIET_END" ]; then
+            day=$(TZ="$QUIET_TZ" date -d "@$pull" +%F)
+            resume=$(TZ="$QUIET_TZ" date -d "$day $QUIET_END:00" +%s)
+            wait=$(( resume - $(date +%s) - 30 ))
+            echo "Quiet hours: resuming at $QUIET_END:00 $QUIET_TZ"
+          fi
           echo "Next run in $wait seconds"
           sleep "$wait"
           gh workflow run feed.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
