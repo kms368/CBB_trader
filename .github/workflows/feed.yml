@@ -21,7 +21,8 @@ permissions:
   contents: write
 
 env:
-  INTERVAL_MINUTES: 10
+  # 5 minutes costs 576 Odds API credits a day, about 17,900 in a 31-day month.
+  INTERVAL_MINUTES: 5
 
 # One run at a time. A run waiting to start replaces any other waiting run, so
 # a backstop run that arrives while the chain is alive is dropped, not doubled.
@@ -98,8 +99,12 @@ jobs:
           step=$((INTERVAL_MINUTES * 60))
           # Aim for the next clock mark, starting 30 seconds early because a
           # new run takes about that long to reach its first pull.
+          # A pull usually takes under a minute, and about 3.5 minutes when
+          # it also re-checks the whole order log. Only when the mark is less
+          # than 15 seconds away, or already past, does the run skip to the
+          # one after.
           wait=$(( step - $(date +%s) % step - 30 ))
-          if [ "$wait" -lt 120 ]; then wait=$((wait + step)); fi
+          while [ "$wait" -lt 15 ]; do wait=$((wait + step)); done
           echo "Next run in $wait seconds"
           sleep "$wait"
           gh workflow run feed.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
